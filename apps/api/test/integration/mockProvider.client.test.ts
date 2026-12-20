@@ -56,6 +56,14 @@ function answer(status: number, body: unknown): Handler {
   };
 }
 
+async function closedPortUrl(): Promise<string> {
+  const probe = createServer();
+  await new Promise<void>((resolve) => probe.listen(0, '127.0.0.1', resolve));
+  const { port } = probe.address() as AddressInfo;
+  await new Promise((resolve) => probe.close(resolve));
+  return `http://127.0.0.1:${port}`;
+}
+
 function providerAt(baseUrl: string, timeoutMs = 500) {
   return createMockPaymentProvider({ baseUrl, timeoutMs, webhookSecret: 'whsec_test' });
 }
@@ -83,5 +91,31 @@ describe('mock provider adapter: createPayment', () => {
     const { baseUrl } = await startFakeProvider(answer(201, PAYMENT));
 
     expect(await providerAt(baseUrl).createPayment(INPUT)).toEqual(PAYMENT);
+  });
+});
+
+describe('mock provider adapter: clear errors', () => {
+  it('nobody listening: unreachable, the request never left', async () => {
+    const provider = providerAt(await closedPortUrl());
+
+    await expect(provider.createPayment(INPUT)).rejects.toMatchObject({
+      name: 'PaymentProviderError',
+      kind: 'unreachable',
+    });
+  });
+
+  it('a 4xx answer: rejected, with the HTTP status', async () => {
+    const { baseUrl } = await startFakeProvider(answer(422, { error: 'invalid amount' }));
+
+    await expect(providerAt(baseUrl).createPayment(INPUT)).rejects.toMatchObject({
+      kind: 'rejected',
+      httpStatus: 422,
+    });
+  });
+
+  it('an answer that is not a payment: server_error', async () => {
+    const { baseUrl } = await startFakeProvider(answer(201, { hello: 'world' }));
+
+    await expect(providerAt(baseUrl).createPayment(INPUT)).rejects.toMatchObject({ kind: 'server_error' });
   });
 });
