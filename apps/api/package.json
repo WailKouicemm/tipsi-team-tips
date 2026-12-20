@@ -12,7 +12,9 @@
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "pretest:unit": "prisma generate",
     "test:unit": "vitest run test/unit",
+    "pretest:integration": "prisma generate",
     "test:integration": "vitest run test/integration"
   },
   "devDependencies": {
