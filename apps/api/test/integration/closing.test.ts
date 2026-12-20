@@ -22,7 +22,7 @@ describe('closing a day freezes the shares', () => {
   });
 
   beforeEach(async () => {
-    await pool.query('TRUNCATE day_shares, day_closings, tip_events, webhook_events, tips, shifts CASCADE');
+    await pool.query('TRUNCATE closing_shares, closings, tip_events, webhook_events, tips, shifts CASCADE');
   });
 
   afterAll(async () => {
@@ -72,7 +72,9 @@ describe('closing a day freezes the shares', () => {
 
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ date: DAY, totalCents: 3500, closedAt: EVENING });
-    const { rows } = await pool.query('SELECT member_id, amount_cents FROM day_shares ORDER BY member_id');
+    const { rows } = await pool.query(
+      'SELECT member_id, amount_cents FROM closing_shares ORDER BY member_id',
+    );
     expect(rows).toEqual([
       { member_id: ALICE, amount_cents: 1167 },
       { member_id: BRUNO, amount_cents: 1167 },
@@ -89,7 +91,7 @@ describe('closing a day freezes the shares', () => {
 
     expect(again.status).toBe(200);
     expect(again.body.closedAt).toBe(EVENING);
-    const { rows } = await pool.query('SELECT count(*)::int AS count FROM day_closings');
+    const { rows } = await pool.query('SELECT count(*)::int AS count FROM closings');
     expect(rows[0].count).toBe(1);
   });
 
@@ -138,5 +140,27 @@ describe('closing a day freezes the shares', () => {
 
   it('a day that has not started yet cannot be closed: 400', async () => {
     expect((await closeDay('2026-12-22')).status).toBe(400);
+  });
+
+  async function closeWeek(start: string, end: string) {
+    await pool.query(
+      'INSERT INTO closings (restaurant_id, period_start, period_end, total_cents) VALUES ($1, $2, $3, 0)',
+      [DEMO_RESTAURANT.id, start, end],
+    );
+  }
+
+  it('a closing can cover a whole week: every day of that week is locked', async () => {
+    await closeWeek('2026-12-14', '2026-12-20');
+
+    const res = await asManager('put', '/api/v1/manager/shifts/2026-12-16').send({ memberIds: [ALICE] });
+
+    expect(res.status).toBe(409);
+    expect((await closeDay()).body.closedAt).not.toBe(EVENING);
+  });
+
+  it('the database refuses two closings that overlap', async () => {
+    await closeWeek('2026-12-14', '2026-12-20');
+
+    await expect(closeWeek('2026-12-20', '2026-12-26')).rejects.toThrow(/conflicting key/);
   });
 });

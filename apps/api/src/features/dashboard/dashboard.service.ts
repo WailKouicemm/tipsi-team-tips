@@ -2,7 +2,7 @@ import type { AppDeps } from '../../shared/deps';
 import { notFound } from '../../shared/errors';
 import { businessDate } from '../../shared/utils/businessDate';
 import { isUuid } from '../../shared/utils/uuid';
-import { findClosing } from '../closing/closing.repository';
+import { findClosingCovering } from '../closing/closing.repository';
 import { findRestaurantById } from '../restaurants/restaurants.repository';
 import { listTipEvents } from '../tips/tipEvents.repository';
 import { findTipById } from '../tips/tips.repository';
@@ -13,7 +13,7 @@ export async function getDashboard(deps: AppDeps, restaurantId: string, date?: s
   const restaurant = await findRestaurantById(deps.db, restaurantId);
   const day = date ?? businessDate(deps.clock.now(), restaurant.timezone);
   const { tips, members, presentIds, totals, shares } = await computeDay(deps.db, restaurantId, day);
-  const closing = await findClosing(deps.db, restaurantId, day);
+  const closing = await findClosingCovering(deps.db, restaurantId, day);
 
   // in case the day is closed: the saved shares are shown, never recomputed
   const shownShares = closing ? closing.shares : shares;

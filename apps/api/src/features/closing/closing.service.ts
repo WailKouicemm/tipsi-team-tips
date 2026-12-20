@@ -4,7 +4,7 @@ import { businessDate } from '../../shared/utils/businessDate';
 import type { ManagerSession } from '../../shared/utils/session';
 import { computeDay } from '../dashboard/day.service';
 import { findRestaurantById } from '../restaurants/restaurants.repository';
-import { findClosing, insertClosingIfNew } from './closing.repository';
+import { findClosingCovering, insertClosingIfNew } from './closing.repository';
 
 export async function closeDay(deps: AppDeps, manager: ManagerSession, day: string) {
   const { db, clock, logger } = deps;
@@ -19,7 +19,8 @@ export async function closeDay(deps: AppDeps, manager: ManagerSession, day: stri
       tx,
       {
         restaurantId: manager.restaurantId,
-        day,
+        periodStart: day,
+        periodEnd: day,
         totalCents: totals.succeeded.amountCents,
         closedBy: manager.managerId,
         closedAt: clock.now(),
@@ -28,7 +29,7 @@ export async function closeDay(deps: AppDeps, manager: ManagerSession, day: stri
     );
     if (created)
       logger.info({ event: 'day.closed', day, totalCents: totals.succeeded.amountCents }, 'Day closed');
-    return findClosing(tx, manager.restaurantId, day);
+    return findClosingCovering(tx, manager.restaurantId, day);
   });
 
   return { date: day, ...closing };

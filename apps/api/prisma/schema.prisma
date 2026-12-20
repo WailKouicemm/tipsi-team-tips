@@ -18,7 +18,7 @@ model Restaurant {
   shifts   Shift[]
   tips     Tip[]
   managers Manager[]
-  closings DayClosing[]
+  closings Closing[]
 
   @@map("restaurants")
 }
@@ -30,8 +30,8 @@ model Manager {
   passwordHash String   @map("password_hash")
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
 
-  restaurant Restaurant   @relation(fields: [restaurantId], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  closings   DayClosing[]
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  closings   Closing[]
 
   @@map("managers")
 }
@@ -43,9 +43,9 @@ model TeamMember {
   active       Boolean  @default(true)
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
 
-  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  shifts     Shift[]
-  dayShares  DayShare[]
+  restaurant    Restaurant     @relation(fields: [restaurantId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  shifts        Shift[]
+  closingShares ClosingShare[]
 
   @@map("team_members")
 }
@@ -109,30 +109,30 @@ model TipEvent {
   @@map("tip_events")
 }
 
-model DayClosing {
+model Closing {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   restaurantId String   @map("restaurant_id") @db.Uuid
-  businessDate DateTime @map("business_date") @db.Date
+  periodStart  DateTime @map("period_start") @db.Date
+  periodEnd    DateTime @map("period_end") @db.Date
   totalCents   Int      @map("total_cents")
   closedAt     DateTime @default(now()) @map("closed_at") @db.Timestamptz
   closedBy     String?  @map("closed_by") @db.Uuid
 
-  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  manager    Manager?   @relation(fields: [closedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  shares     DayShare[]
+  restaurant Restaurant     @relation(fields: [restaurantId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  manager    Manager?       @relation(fields: [closedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  shares     ClosingShare[]
 
-  @@id([restaurantId, businessDate])
-  @@map("day_closings")
+  @@map("closings")
 }
 
-model DayShare {
-  restaurantId String   @map("restaurant_id") @db.Uuid
-  businessDate DateTime @map("business_date") @db.Date
-  memberId     String   @map("member_id") @db.Uuid
-  amountCents  Int      @map("amount_cents")
+model ClosingShare {
+  closingId   String @map("closing_id") @db.Uuid
+  memberId    String @map("member_id") @db.Uuid
+  amountCents Int    @map("amount_cents")
 
-  closing DayClosing @relation(fields: [restaurantId, businessDate], references: [restaurantId, businessDate], onDelete: NoAction, onUpdate: NoAction)
+  closing Closing    @relation(fields: [closingId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   member  TeamMember @relation(fields: [memberId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
-  @@id([restaurantId, businessDate, memberId])
-  @@map("day_shares")
+  @@id([closingId, memberId])
+  @@map("closing_shares")
 }

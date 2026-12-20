@@ -2,10 +2,23 @@ import { dayToDate, type Db } from '../../shared/database/prisma';
 
 export type SavedShare = { memberId: string; displayName: string; amountCents: number };
 export type Closing = { closedAt: Date; totalCents: number; shares: SavedShare[] };
+type NewClosing = {
+  restaurantId: string;
+  periodStart: string;
+  periodEnd: string;
+  totalCents: number;
+  closedBy: string;
+  closedAt: Date;
+};
 
-export async function findClosing(db: Db, restaurantId: string, day: string): Promise<Closing | null> {
-  const closing = await db.dayClosing.findUnique({
-    where: { restaurantId_businessDate: { restaurantId, businessDate: dayToDate(day) } },
+export async function findClosingCovering(
+  db: Db,
+  restaurantId: string,
+  day: string,
+): Promise<Closing | null> {
+  const date = dayToDate(day);
+  const closing = await db.closing.findFirst({
+    where: { restaurantId, periodStart: { lte: date }, periodEnd: { gte: date } },
     include: { shares: { include: { member: true }, orderBy: { member: { displayName: 'asc' } } } },
   });
   if (!closing) return null;
@@ -20,17 +33,18 @@ export async function findClosing(db: Db, restaurantId: string, day: string): Pr
   };
 }
 
+// in case the period overlaps an existing closing, the database skips it (EXCLUDE constraint)
 export async function insertClosingIfNew(
   db: Db,
-  closing: { restaurantId: string; day: string; totalCents: number; closedBy: string; closedAt: Date },
+  closing: NewClosing,
   shares: { memberId: string; amountCents: number }[],
 ): Promise<boolean> {
-  const businessDate = dayToDate(closing.day);
-  const { count } = await db.dayClosing.createMany({
+  const created = await db.closing.createManyAndReturn({
     data: [
       {
         restaurantId: closing.restaurantId,
-        businessDate,
+        periodStart: dayToDate(closing.periodStart),
+        periodEnd: dayToDate(closing.periodEnd),
         totalCents: closing.totalCents,
         closedBy: closing.closedBy,
         closedAt: closing.closedAt,
@@ -38,9 +52,9 @@ export async function insertClosingIfNew(
     ],
     skipDuplicates: true,
   });
-  if (count === 0) return false;
-  await db.dayShare.createMany({
-    data: shares.map((share) => ({ restaurantId: closing.restaurantId, businessDate, ...share })),
+  if (created.length === 0) return false;
+  await db.closingShare.createMany({
+    data: shares.map((share) => ({ closingId: created[0].id, ...share })),
   });
   return true;
 }
