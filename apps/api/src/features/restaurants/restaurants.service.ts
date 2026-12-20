@@ -1,10 +1,10 @@
-import type { PrismaClient } from '../../generated/prisma/client';
+import type { Db } from '../../shared/database/prisma';
 import type { AppDeps } from '../../shared/deps';
 import { notFound } from '../../shared/errors';
 import { CURRENCY, MAX_AMOUNT_CENTS, MIN_AMOUNT_CENTS, PRESET_AMOUNTS_CENTS } from '../../shared/utils/money';
 import { findRestaurantBySlug, type Restaurant } from './restaurants.repository';
 
-export async function getRestaurantOrThrow(db: PrismaClient, slug: string): Promise<Restaurant> {
+export async function getRestaurantOrThrow(db: Db, slug: string): Promise<Restaurant> {
   const restaurant = await findRestaurantBySlug(db, slug);
   if (!restaurant) throw notFound('Restaurant not found.');
   return restaurant;

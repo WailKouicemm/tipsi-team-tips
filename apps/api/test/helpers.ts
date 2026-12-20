@@ -1,6 +1,7 @@
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import type { Pool } from 'pg';
 import { createApp } from '../src/app';
+import type { Clock } from '../src/shared/clock';
 import { loadConfig } from '../src/shared/config';
 import { createPool } from '../src/shared/database/pool';
 import { createPrisma } from '../src/shared/database/prisma';
@@ -39,8 +40,13 @@ export function captureLogs(): { lines: Record<string, unknown>[]; logger: Logge
   return { lines, logger };
 }
 
-export function buildApp(options: { pool?: Pool; logger?: Logger } = {}) {
+export function fixedClock(iso: string): Clock {
+  return { now: () => new Date(iso) };
+}
+
+export function buildApp(options: { pool?: Pool; logger?: Logger; clock?: Clock } = {}) {
   const config = loadConfig({ DEMO_MODE: 'true' });
   const db = prismaFor(options.pool ?? unreachablePool());
-  return createApp({ config, logger: options.logger ?? silentLogger, db });
+  const clock = options.clock ?? fixedClock('2026-12-20T13:00:00.000Z');
+  return createApp({ config, logger: options.logger ?? silentLogger, db, clock });
 }

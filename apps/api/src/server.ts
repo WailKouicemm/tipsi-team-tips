@@ -1,4 +1,5 @@
 import { createApp } from './app';
+import { systemClock } from './shared/clock';
 import { loadConfig } from './shared/config';
 import { runMigrations } from './shared/database/migrate';
 import { createPool } from './shared/database/pool';
@@ -27,7 +28,7 @@ async function main(): Promise<void> {
   const db = createPrisma(pool);
   if (config.DEMO_MODE) await seedDemoData(db);
 
-  const app = createApp({ config, logger, db });
+  const app = createApp({ config, logger, db, clock: systemClock });
   const server = app.listen(config.PORT, (err) => {
     if (err) {
       logger.fatal({ err, event: 'api.listen_failed' }, 'Cannot open the port');
