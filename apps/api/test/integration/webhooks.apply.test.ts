@@ -201,4 +201,25 @@ describe('a payment webhook changes the tip status', () => {
       expect(types.filter((type) => type === 'status_changed')).toHaveLength(1);
     });
   });
+
+  it('the database fails during processing: 500, nothing is saved; the provider retries later: applied', async () => {
+    await pool.query('ALTER TABLE tip_events RENAME TO tip_events_off');
+    let failed;
+    try {
+      failed = await sendPaymentWebhook('payment.succeeded');
+    } finally {
+      await pool.query('ALTER TABLE tip_events_off RENAME TO tip_events');
+    }
+
+    expect(failed.status).toBe(500);
+    expect(failed.body.error.code).toBe('INTERNAL_ERROR');
+    const seen = await pool.query('SELECT count(*)::int AS count FROM webhook_events');
+    expect(seen.rows[0].count).toBe(0);
+    expect(await tipRow()).toEqual({ status: 'pending', failure_reason: null });
+
+    const retried = await sendPaymentWebhook('payment.succeeded');
+
+    expect(retried.status).toBe(200);
+    expect(await tipRow()).toEqual({ status: 'succeeded', failure_reason: null });
+  });
 });
