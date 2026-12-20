@@ -11,8 +11,7 @@ describe('loadConfig', () => {
     expect(config.PAYMENT_PROVIDER_URL).toBe('http://localhost:4001');
     expect(config.PAYMENT_PROVIDER_TIMEOUT_MS).toBe(3000);
     expect(config.PAYMENT_PROVIDER_WEBHOOK_SECRET).toBe('whsec_dev_only');
-    expect(config.MANAGER_TOKEN).toBe('dev-manager-token');
-    expect(config.MANAGER_RESTAURANT_SLUG).toBe('le-bistrot');
+    expect(config.SESSION_SECRET).toBe('dev-session-secret');
     expect(config.LOG_LEVEL).toBe('info');
     expect(config.RECONCILE_INTERVAL_MS).toBe(30_000);
     expect(config.RECONCILE_AFTER_MS).toBe(120_000);
