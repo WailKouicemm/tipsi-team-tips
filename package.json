@@ -1,0 +1,19 @@
+{
+  "name": "tipsi-team-tips",
+  "private": true,
+  "description": "Team tips: async card payment, signed idempotent webhook, cent-exact split.",
+  "workspaces": [
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm test --workspaces --if-present"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.0",
+    "typescript": "~6.0.3"
+  }
+}
