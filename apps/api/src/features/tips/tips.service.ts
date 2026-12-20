@@ -1,7 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { AppDeps } from '../../shared/deps';
-import { idempotencyKeyReused } from '../../shared/errors';
+import { idempotencyKeyReused, notFound } from '../../shared/errors';
 import { businessDate } from '../../shared/utils/businessDate';
+import { isUuid } from '../../shared/utils/uuid';
 import { getRestaurantOrThrow } from '../restaurants/restaurants.service';
 import { submitPayment } from './paymentSubmission.service';
 import { insertTipEvent } from './tipEvents.repository';
@@ -60,4 +61,11 @@ export async function createTip(
   await submitPayment(deps, created, input.requestId);
   const fresh = await findTipById(db, created.id);
   return { tip: toTipPublic(fresh ?? created), replayed: false };
+}
+
+export async function getPublicTip(deps: AppDeps, tipId: string): Promise<TipPublic> {
+  // in case the id is not a UUID: PostgreSQL would refuse the query
+  const tip = isUuid(tipId) ? await findTipById(deps.db, tipId) : null;
+  if (!tip) throw notFound('Tip not found.');
+  return toTipPublic(tip);
 }

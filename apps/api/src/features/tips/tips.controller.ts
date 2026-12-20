@@ -18,3 +18,7 @@ export async function createTip(deps: AppDeps, req: Request, res: Response) {
   );
   res.status(result.replayed ? 200 : 201).json(result.tip);
 }
+
+export async function getTip(deps: AppDeps, req: Request, res: Response) {
+  res.json(await service.getPublicTip(deps, String(req.params.id)));
+}
