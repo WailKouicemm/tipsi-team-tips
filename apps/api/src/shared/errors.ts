@@ -10,4 +10,7 @@ export class AppError extends Error {
   }
 }
 
+export const validationError = (message = 'Invalid request.', details?: unknown) =>
+  new AppError('VALIDATION_ERROR', 400, message, details);
 export const notFound = (message = 'Resource not found.') => new AppError('NOT_FOUND', 404, message);
+export const internalError = () => new AppError('INTERNAL_ERROR', 500, 'Internal error.');
