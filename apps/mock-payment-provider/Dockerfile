@@ -3,6 +3,7 @@ WORKDIR /app
 COPY package.json package-lock.json tsconfig.base.json ./
 COPY apps/api/package.json apps/api/
 COPY apps/mock-payment-provider/package.json apps/mock-payment-provider/
+COPY apps/web/package.json apps/web/
 RUN npm ci
 COPY apps/mock-payment-provider apps/mock-payment-provider
 RUN npm run build -w apps/mock-payment-provider && npm prune --omit=dev

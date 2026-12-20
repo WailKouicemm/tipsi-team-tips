@@ -71,5 +71,19 @@ services:
       retries: 12
     restart: unless-stopped
 
+  web:
+    logging: *logging
+    build: { context: ., dockerfile: apps/web/Dockerfile }
+    ports:
+      - '${WEB_PORT:-8080}:80'
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1/']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
 volumes:
   db-data:
