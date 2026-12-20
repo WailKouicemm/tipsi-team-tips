@@ -2,6 +2,7 @@ import type { StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import type { Pool } from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { PaymentProviderError } from '../../src/payments/paymentProvider';
 import { reconcilePendingTips } from '../../src/features/reconciliation/reconciliation.service';
 import { loadConfig } from '../../src/shared/config';
 import { runMigrations } from '../../src/shared/database/migrate';
@@ -103,5 +104,49 @@ describe('reconciliation of tips left pending', () => {
     expect(await reconcileAt('2026-12-20T13:01:00.000Z')).toBe(0);
 
     expect(await tipRow()).toEqual({ status: 'pending', failure_reason: null });
+  });
+
+  describe('the provider does not know the payment', () => {
+    it('we had its payment id: the payment was lost, failed provider_lost', async () => {
+      provider.payments.clear();
+
+      await reconcileAt(THREE_MINUTES_LATER);
+
+      expect(await tipRow()).toEqual({ status: 'failed', failure_reason: 'provider_lost' });
+    });
+
+    async function createTipThatNeverReachedTheProvider(): Promise<string> {
+      const silentProvider = createFakeProvider();
+      silentProvider.onCreatePayment = async () => {
+        throw new PaymentProviderError('timeout', 'simulated timeout');
+      };
+      const app = buildApp({ pool, paymentProvider: silentProvider, clock: fixedClock(CREATED_AT) });
+      const created = await request(app)
+        .post('/api/public/restaurants/le-bistrot/tips')
+        .set('Idempotency-Key', 'key-never-sent')
+        .send({ amountCents: 700 });
+      return created.body.tipId;
+    }
+
+    async function statusOf(id: string) {
+      const { rows } = await pool.query('SELECT status, failure_reason FROM tips WHERE id = $1', [id]);
+      return rows[0];
+    }
+
+    it('no payment id and no payment after 5 minutes: the request never left, failed not_submitted', async () => {
+      const neverSentId = await createTipThatNeverReachedTheProvider();
+
+      await reconcileAt('2026-12-20T13:06:00.000Z');
+
+      expect(await statusOf(neverSentId)).toEqual({ status: 'failed', failure_reason: 'not_submitted' });
+    });
+
+    it('no payment id and no payment yet, but less than 5 minutes: maybe still on its way, stays pending', async () => {
+      const neverSentId = await createTipThatNeverReachedTheProvider();
+
+      await reconcileAt(THREE_MINUTES_LATER);
+
+      expect(await statusOf(neverSentId)).toEqual({ status: 'pending', failure_reason: null });
+    });
   });
 });
