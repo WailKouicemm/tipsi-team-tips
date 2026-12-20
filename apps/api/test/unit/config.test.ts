@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { loadConfig } from '../../src/shared/config';
 
+const REAL_SECRETS = {
+  PAYMENT_PROVIDER_WEBHOOK_SECRET: 'whsec_prod_123',
+  SESSION_SECRET: 'prod-session-456',
+};
+
 describe('loadConfig', () => {
   it('gives the default values of the contract', () => {
     const config = loadConfig({ DEMO_MODE: 'true' });
@@ -27,5 +32,31 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ DEMO_MODE: 'true', PAYMENT_PROVIDER_URL: 'not a url' })).toThrow(
       /PAYMENT_PROVIDER_URL/,
     );
+  });
+
+  it('demo mode is off by default', () => {
+    expect(loadConfig(REAL_SECRETS).DEMO_MODE).toBe(false);
+  });
+
+  it('reads DEMO_MODE "false" as false and "true" as true', () => {
+    expect(loadConfig({ ...REAL_SECRETS, DEMO_MODE: 'false' }).DEMO_MODE).toBe(false);
+    expect(loadConfig({ DEMO_MODE: 'true' }).DEMO_MODE).toBe(true);
+  });
+
+  it('refuses a DEMO_MODE that is neither "true" nor "false"', () => {
+    expect(() => loadConfig({ ...REAL_SECRETS, DEMO_MODE: 'yes' })).toThrow(/DEMO_MODE/);
+  });
+
+  it('outside demo mode, refuses the development secrets', () => {
+    expect(() => loadConfig({ SESSION_SECRET: 'prod-session-456' })).toThrow(
+      /PAYMENT_PROVIDER_WEBHOOK_SECRET must be changed/,
+    );
+    expect(() => loadConfig({ PAYMENT_PROVIDER_WEBHOOK_SECRET: 'whsec_prod_123' })).toThrow(
+      /SESSION_SECRET must be changed/,
+    );
+  });
+
+  it('outside demo mode, accepts real secrets', () => {
+    expect(() => loadConfig(REAL_SECRETS)).not.toThrow();
   });
 });
