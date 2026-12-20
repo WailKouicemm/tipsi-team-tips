@@ -70,4 +70,17 @@ describe('runMigrations', () => {
     const recorded = await pool.query('SELECT name FROM schema_migrations');
     expect(recorded.rows.map((row) => row.name)).toEqual(['001_create.sql']);
   });
+
+  it('two instances starting together apply each file only once, without error', async () => {
+    const folder = await migrationsFolder({
+      '001_create.sql': 'CREATE TABLE notes (text TEXT NOT NULL)',
+      '002_insert.sql': "INSERT INTO notes (text) VALUES ('hello')",
+    });
+
+    const results = await Promise.all([runMigrations(pool, folder), runMigrations(pool, folder)]);
+
+    expect(results.flat().sort()).toEqual(['001_create.sql', '002_insert.sql']);
+    const { rows } = await pool.query('SELECT count(*)::int AS count FROM notes');
+    expect(rows[0].count).toBe(1);
+  });
 });
