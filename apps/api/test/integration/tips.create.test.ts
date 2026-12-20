@@ -6,7 +6,7 @@ import { runMigrations } from '../../src/shared/database/migrate';
 import { seedDemoData } from '../../src/shared/database/seed';
 import { buildApp, captureLogs, fixedClock, prismaFor, startDatabase } from '../helpers';
 
-describe('POST /api/public/restaurants/:slug/tips', () => {
+describe('POST /api/v1/public/restaurants/:slug/tips', () => {
   let container: StartedPostgreSqlContainer;
   let pool: Pool;
 
@@ -27,7 +27,7 @@ describe('POST /api/public/restaurants/:slug/tips', () => {
 
   function createTip(app = buildApp({ pool }), key = 'key-00000001') {
     return request(app)
-      .post('/api/public/restaurants/le-bistrot/tips')
+      .post('/api/v1/public/restaurants/le-bistrot/tips')
       .set('Idempotency-Key', key)
       .send({ amountCents: 500 });
   }
@@ -74,7 +74,7 @@ describe('POST /api/public/restaurants/:slug/tips', () => {
   describe('validation', () => {
     const post = (headers: Record<string, string>, body: unknown, slug = 'le-bistrot') =>
       request(buildApp({ pool }))
-        .post(`/api/public/restaurants/${slug}/tips`)
+        .post(`/api/v1/public/restaurants/${slug}/tips`)
         .set(headers)
         .send(body as object);
 
@@ -156,7 +156,7 @@ describe('POST /api/public/restaurants/:slug/tips', () => {
       const app = buildApp({ pool });
 
       const reused = await request(app)
-        .post('/api/public/restaurants/le-bistrot/tips')
+        .post('/api/v1/public/restaurants/le-bistrot/tips')
         .set('Idempotency-Key', 'key-00000001')
         .send({ amountCents: 1000 });
 
@@ -171,7 +171,7 @@ describe('POST /api/public/restaurants/:slug/tips', () => {
       const { lines, logger } = captureLogs();
 
       await request(buildApp({ pool, logger }))
-        .post('/api/public/restaurants/le-bistrot/tips')
+        .post('/api/v1/public/restaurants/le-bistrot/tips')
         .set('Idempotency-Key', 'key-00000001')
         .send({ amountCents: 1000 });
 
@@ -202,7 +202,7 @@ describe('POST /api/public/restaurants/:slug/tips', () => {
       const { body } = await createTip(app);
 
       for (let attempt = 1; attempt <= 3; attempt++) {
-        expect((await request(app).get(`/api/public/tips/${body.tipId}`)).status).toBe(200);
+        expect((await request(app).get(`/api/v1/public/tips/${body.tipId}`)).status).toBe(200);
       }
     });
   });

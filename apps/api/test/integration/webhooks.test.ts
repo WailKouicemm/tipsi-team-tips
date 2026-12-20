@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { buildApp, captureLogs, signedWebhook } from '../helpers';
 
 const NOW_MS = Date.parse('2026-12-20T13:00:00.000Z');
-const URL = '/api/webhooks/payment-provider';
+const URL = '/api/v1/webhooks/payment-provider';
 
 function sendWebhook(app: ReturnType<typeof buildApp>, body: string, signature?: string) {
   const req = request(app).post(URL).set('Content-Type', 'application/json');
@@ -11,7 +11,7 @@ function sendWebhook(app: ReturnType<typeof buildApp>, body: string, signature?:
   return req.send(body);
 }
 
-describe('POST /api/webhooks/payment-provider', () => {
+describe('POST /api/v1/webhooks/payment-provider', () => {
   it('a missing or wrong signature: 400 INVALID_SIGNATURE, logged as a warning', async () => {
     const { lines, logger } = captureLogs();
     const app = buildApp({ logger });

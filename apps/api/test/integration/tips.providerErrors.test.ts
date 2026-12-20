@@ -33,7 +33,7 @@ describe('when the provider call fails', () => {
       throw new PaymentProviderError(kind, `simulated ${kind}`);
     };
     return request(buildApp({ pool, paymentProvider: provider }))
-      .post('/api/public/restaurants/le-bistrot/tips')
+      .post('/api/v1/public/restaurants/le-bistrot/tips')
       .set('Idempotency-Key', 'key-00000001')
       .send({ amountCents: 500 });
   }

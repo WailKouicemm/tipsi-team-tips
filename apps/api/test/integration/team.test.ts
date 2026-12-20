@@ -43,17 +43,17 @@ describe('team and daily presence', () => {
   }
 
   it.each([
-    ['get', '/api/manager/members'],
-    ['post', '/api/manager/members'],
-    ['patch', `/api/manager/members/${ALICE}`],
-    ['put', '/api/manager/shifts/2026-12-20'],
+    ['get', '/api/v1/manager/members'],
+    ['post', '/api/v1/manager/members'],
+    ['patch', `/api/v1/manager/members/${ALICE}`],
+    ['put', '/api/v1/manager/shifts/2026-12-20'],
   ] as const)('%s %s without a token: 401', async (method, url) => {
     expect((await request(buildApp({ pool }))[method](url)).status).toBe(401);
   });
 
   describe('members', () => {
     it('lists the members of the manager restaurant only, sorted by name', async () => {
-      const res = await asManager('get', '/api/manager/members');
+      const res = await asManager('get', '/api/v1/manager/members');
 
       expect(res.status).toBe(200);
       expect(res.body.members.map((member: { displayName: string }) => member.displayName)).toEqual([
@@ -66,19 +66,21 @@ describe('team and daily presence', () => {
     });
 
     it('adds a member, active by default; an empty or too long name is refused', async () => {
-      const added = await asManager('post', '/api/manager/members').send({ displayName: '  Inès  ' });
+      const added = await asManager('post', '/api/v1/manager/members').send({ displayName: '  Inès  ' });
 
       expect(added.status).toBe(201);
       expect(added.body).toMatchObject({ displayName: 'Inès', active: true });
-      expect((await asManager('post', '/api/manager/members').send({ displayName: '  ' })).status).toBe(400);
+      expect((await asManager('post', '/api/v1/manager/members').send({ displayName: '  ' })).status).toBe(
+        400,
+      );
       expect(
-        (await asManager('post', '/api/manager/members').send({ displayName: 'x'.repeat(51) })).status,
+        (await asManager('post', '/api/v1/manager/members').send({ displayName: 'x'.repeat(51) })).status,
       ).toBe(400);
     });
 
     it('deactivates then reactivates a member', async () => {
-      const off = await asManager('patch', `/api/manager/members/${BRUNO}`).send({ active: false });
-      const on = await asManager('patch', `/api/manager/members/${BRUNO}`).send({ active: true });
+      const off = await asManager('patch', `/api/v1/manager/members/${BRUNO}`).send({ active: false });
+      const on = await asManager('patch', `/api/v1/manager/members/${BRUNO}`).send({ active: true });
 
       expect(off.body).toEqual({ id: BRUNO, displayName: 'Bruno', active: false });
       expect(on.body.active).toBe(true);
@@ -86,7 +88,7 @@ describe('team and daily presence', () => {
 
     it('an unknown id, a fake id or a member of another restaurant: 404', async () => {
       for (const id of [randomUUID(), 'not-a-uuid', otherRestaurantMemberId]) {
-        const res = await asManager('patch', `/api/manager/members/${id}`).send({ active: false });
+        const res = await asManager('patch', `/api/v1/manager/members/${id}`).send({ active: false });
         expect(res.status).toBe(404);
       }
     });
@@ -94,7 +96,7 @@ describe('team and daily presence', () => {
 
   describe('presence', () => {
     const putShift = (memberIds: string[], date = '2026-12-20') =>
-      asManager('put', `/api/manager/shifts/${date}`).send({ memberIds });
+      asManager('put', `/api/v1/manager/shifts/${date}`).send({ memberIds });
 
     async function presentOn(date: string): Promise<string[]> {
       const { rows } = await pool.query(
@@ -126,7 +128,7 @@ describe('team and daily presence', () => {
 
     it('an inactive member cannot be added, but keeps a day already worked', async () => {
       await putShift([ALICE, BRUNO]);
-      await asManager('patch', `/api/manager/members/${BRUNO}`).send({ active: false });
+      await asManager('patch', `/api/v1/manager/members/${BRUNO}`).send({ active: false });
 
       expect((await putShift([ALICE, BRUNO])).status).toBe(200);
       expect((await putShift([BRUNO], '2026-12-21')).status).toBe(400);

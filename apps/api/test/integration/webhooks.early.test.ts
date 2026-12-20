@@ -37,7 +37,7 @@ describe('the webhook arrives before the provider answers our call', () => {
         NOW_MS,
       );
       await request(app)
-        .post('/api/webhooks/payment-provider')
+        .post('/api/v1/webhooks/payment-provider')
         .set('Content-Type', 'application/json')
         .set('Webhook-Signature', signature)
         .send(body);
@@ -49,7 +49,7 @@ describe('the webhook arrives before the provider answers our call', () => {
     };
 
     const res = await request(app)
-      .post('/api/public/restaurants/le-bistrot/tips')
+      .post('/api/v1/public/restaurants/le-bistrot/tips')
       .set('Idempotency-Key', 'key-00000001')
       .send({ amountCents: 500 });
 

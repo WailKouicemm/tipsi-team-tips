@@ -60,7 +60,7 @@ describe('manager dashboard and tip timeline', () => {
   }
 
   it('without a token: 401', async () => {
-    expect((await request(buildApp({ pool })).get('/api/manager/dashboard')).status).toBe(401);
+    expect((await request(buildApp({ pool })).get('/api/v1/manager/dashboard')).status).toBe(401);
   });
 
   it('totals per status for the day, other days and other restaurants left out', async () => {
@@ -70,7 +70,7 @@ describe('manager dashboard and tip timeline', () => {
     await insertTip(200, 'failed');
     await insertTip(9900, 'succeeded', '2026-12-19');
 
-    const res = await asManager('/api/manager/dashboard?date=2026-12-20');
+    const res = await asManager('/api/v1/manager/dashboard?date=2026-12-20');
 
     expect(res.status).toBe(200);
     expect(res.body.restaurant).toEqual({ slug: 'le-bistrot', name: 'Le Bistrot', timezone: 'Europe/Paris' });
@@ -88,7 +88,7 @@ describe('manager dashboard and tip timeline', () => {
     await insertTip(800, 'failed');
     await present([ALICE, BRUNO, CHLOE]);
 
-    const { body } = await asManager('/api/manager/dashboard?date=2026-12-20');
+    const { body } = await asManager('/api/v1/manager/dashboard?date=2026-12-20');
 
     expect(body.shares.map((share: { amountCents: number }) => share.amountCents)).toEqual([
       1167, 1167, 1166,
@@ -101,7 +101,7 @@ describe('manager dashboard and tip timeline', () => {
   it('nobody present: no share, the whole amount is shown as not allocated', async () => {
     await insertTip(1200, 'succeeded');
 
-    const { body } = await asManager('/api/manager/dashboard?date=2026-12-20');
+    const { body } = await asManager('/api/v1/manager/dashboard?date=2026-12-20');
 
     expect(body.shares).toEqual([]);
     expect(body.unallocatedCents).toBe(1200);
@@ -110,14 +110,14 @@ describe('manager dashboard and tip timeline', () => {
   it('without a date: the local day of the restaurant (00:30 in Paris is already the 21st)', async () => {
     await insertTip(400, 'succeeded', '2026-12-21');
 
-    const { body } = await asManager('/api/manager/dashboard', '2026-12-20T23:30:00.000Z');
+    const { body } = await asManager('/api/v1/manager/dashboard', '2026-12-20T23:30:00.000Z');
 
     expect(body.date).toBe('2026-12-21');
     expect(body.totals.succeeded.amountCents).toBe(400);
   });
 
   it('a date that is not YYYY-MM-DD: 400', async () => {
-    expect((await asManager('/api/manager/dashboard?date=tomorrow')).status).toBe(400);
+    expect((await asManager('/api/v1/manager/dashboard?date=tomorrow')).status).toBe(400);
   });
 
   describe('tip timeline', () => {
@@ -129,7 +129,7 @@ describe('manager dashboard and tip timeline', () => {
       );
       await pool.query("INSERT INTO tip_events (tip_id, type) VALUES ($1, 'provider_requested')", [tipId]);
 
-      const res = await asManager(`/api/manager/tips/${tipId}/events`);
+      const res = await asManager(`/api/v1/manager/tips/${tipId}/events`);
 
       expect(res.status).toBe(200);
       expect(res.body.tip).toMatchObject({ id: tipId, amountCents: 500, status: 'succeeded' });
@@ -149,7 +149,7 @@ describe('manager dashboard and tip timeline', () => {
       const otherTipId = await insertTip(500, 'succeeded', '2026-12-20', otherRestaurantId);
 
       for (const id of [otherTipId, randomUUID(), 'not-a-uuid']) {
-        expect((await asManager(`/api/manager/tips/${id}/events`)).status).toBe(404);
+        expect((await asManager(`/api/v1/manager/tips/${id}/events`)).status).toBe(404);
       }
     });
   });

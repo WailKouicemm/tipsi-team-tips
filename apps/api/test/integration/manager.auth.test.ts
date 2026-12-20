@@ -27,7 +27,7 @@ describe('manager login', () => {
   });
 
   const login = (app: ReturnType<typeof buildApp>, username: string, password: string) =>
-    request(app).post('/api/manager/login').send({ username, password });
+    request(app).post('/api/v1/manager/login').send({ username, password });
 
   it('the right username and password: 200 with a session token valid 8 hours, and the restaurant', async () => {
     const res = await login(buildApp({ pool }), 'bistrot', 'bistrot-demo');
@@ -66,7 +66,7 @@ describe('manager login', () => {
   });
 
   it('a body without username or password: 400', async () => {
-    const res = await request(buildApp({ pool })).post('/api/manager/login').send({ username: 'bistrot' });
+    const res = await request(buildApp({ pool })).post('/api/v1/manager/login').send({ username: 'bistrot' });
 
     expect(res.status).toBe(400);
   });
@@ -99,13 +99,13 @@ describe('routes for the manager only', () => {
   });
 
   const me = (token?: string, now = NOW) => {
-    const req = request(buildApp({ pool, clock: fixedClock(now) })).get('/api/manager/me');
+    const req = request(buildApp({ pool, clock: fixedClock(now) })).get('/api/v1/manager/me');
     return token ? req.set('Authorization', `Bearer ${token}`) : req;
   };
 
   it('with the token from the login: 200, the logged-in manager and the restaurant', async () => {
     const { body } = await request(buildApp({ pool }))
-      .post('/api/manager/login')
+      .post('/api/v1/manager/login')
       .send({ username: 'bistrot', password: 'bistrot-demo' });
 
     const res = await me(body.token);

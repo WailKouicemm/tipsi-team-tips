@@ -53,7 +53,7 @@ export function createMockPaymentProvider(options: {
       paymentMethod: input.paymentMethod,
       simulate: input.simulate,
     };
-    const { status, text } = await send('POST', '/v1/payments', body, headers);
+    const { status, text } = await send('POST', '/payments', body, headers);
     return readPayment(status, text);
   }
 
@@ -76,7 +76,7 @@ export function createMockPaymentProvider(options: {
         }
       }
     },
-    getPayment: (paymentId) => getOrNull(`/v1/payments/${encodeURIComponent(paymentId)}`),
+    getPayment: (paymentId) => getOrNull(`/payments/${encodeURIComponent(paymentId)}`),
     parseWebhook: (rawBody, headers, nowMs) => {
       const signature = headers['webhook-signature'];
       return parseMockProviderWebhook(
@@ -86,8 +86,7 @@ export function createMockPaymentProvider(options: {
         nowMs,
       );
     },
-    findPaymentByReference: (reference) =>
-      getOrNull(`/v1/payments?reference=${encodeURIComponent(reference)}`),
+    findPaymentByReference: (reference) => getOrNull(`/payments?reference=${encodeURIComponent(reference)}`),
   };
 }
 

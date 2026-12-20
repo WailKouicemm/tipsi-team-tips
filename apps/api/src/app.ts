@@ -12,6 +12,8 @@ import { notFound } from './shared/errors';
 import { errorHandler } from './shared/middlewares/errorHandler';
 import { requestLogger } from './shared/middlewares/requestLogger';
 
+const API_V1 = '/api/v1';
+
 export function createApp(deps: AppDeps): Express {
   const app = express();
   app.disable('x-powered-by');
@@ -19,14 +21,17 @@ export function createApp(deps: AppDeps): Express {
   app.set('trust proxy', 1);
   app.use(helmet());
   app.use(requestLogger(deps.logger));
-  app.use(webhooksRoutes(deps));
+  app.use(API_V1, webhooksRoutes(deps));
   app.use(express.json({ limit: '10kb' }));
   app.use(healthRoutes(deps));
-  app.use(restaurantsRoutes(deps));
-  app.use(tipsRoutes(deps));
-  app.use(authRoutes(deps));
-  app.use(teamRoutes(deps));
-  app.use(dashboardRoutes(deps));
+  app.use(
+    API_V1,
+    restaurantsRoutes(deps),
+    tipsRoutes(deps),
+    authRoutes(deps),
+    teamRoutes(deps),
+    dashboardRoutes(deps),
+  );
 
   app.use(() => {
     throw notFound('Route not found.');

@@ -33,7 +33,7 @@ describe('a payment webhook changes the tip status', () => {
     await pool.query('TRUNCATE tip_events, webhook_events, tips');
     provider = createFakeProvider();
     const created = await request(app())
-      .post('/api/public/restaurants/le-bistrot/tips')
+      .post('/api/v1/public/restaurants/le-bistrot/tips')
       .set('Idempotency-Key', 'key-00000001')
       .send({ amountCents: 500 });
     tipId = created.body.tipId;
@@ -53,7 +53,7 @@ describe('a payment webhook changes the tip status', () => {
     const data = { paymentId, reference: tipId, amountCents: 500, currency: 'EUR', ...extra };
     const { body, signature } = signedWebhook({ id: eventId, type, created: 1, data }, NOW_MS);
     return request(app())
-      .post('/api/webhooks/payment-provider')
+      .post('/api/v1/webhooks/payment-provider')
       .set('Content-Type', 'application/json')
       .set('Webhook-Signature', signature)
       .send(body);
@@ -92,7 +92,7 @@ describe('a payment webhook changes the tip status', () => {
   it('the customer sees the final status', async () => {
     await sendPaymentWebhook('payment.succeeded');
 
-    const res = await request(app()).get(`/api/public/tips/${tipId}`);
+    const res = await request(app()).get(`/api/v1/public/tips/${tipId}`);
     expect(res.body.status).toBe('succeeded');
   });
 
@@ -137,7 +137,7 @@ describe('a payment webhook changes the tip status', () => {
       );
 
       const res = await request(buildApp({ pool, logger, paymentProvider: provider }))
-        .post('/api/webhooks/payment-provider')
+        .post('/api/v1/webhooks/payment-provider')
         .set('Content-Type', 'application/json')
         .set('Webhook-Signature', signature)
         .send(body);
@@ -179,7 +179,7 @@ describe('a payment webhook changes the tip status', () => {
       );
 
       await request(buildApp({ pool, logger, paymentProvider: provider }))
-        .post('/api/webhooks/payment-provider')
+        .post('/api/v1/webhooks/payment-provider')
         .set('Content-Type', 'application/json')
         .set('Webhook-Signature', signature)
         .send(body);

@@ -27,7 +27,7 @@ jobs:
       - name: Build and start the stack, wait for the healthchecks
         run: docker compose up --build -d --wait
       - name: The API answers
-        run: curl -fsS http://127.0.0.1:3000/ready && curl -fsS http://127.0.0.1:3000/api/public/restaurants/le-bistrot
+        run: curl -fsS http://127.0.0.1:3000/ready && curl -fsS http://127.0.0.1:3000/api/v1/public/restaurants/le-bistrot
       - name: Logs on failure
         if: failure()
         run: docker compose logs

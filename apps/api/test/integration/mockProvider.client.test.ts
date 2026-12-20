@@ -70,14 +70,14 @@ function providerAt(baseUrl: string, timeoutMs = 500) {
 }
 
 describe('mock provider adapter: createPayment', () => {
-  it('sends POST /v1/payments with the idempotency key, the request id and the card token', async () => {
+  it('sends POST /payments with the idempotency key, the request id and the card token', async () => {
     const { baseUrl, received } = await startFakeProvider(answer(201, PAYMENT));
 
     await providerAt(baseUrl).createPayment(INPUT);
 
     expect(received).toHaveLength(1);
     expect(received[0].method).toBe('POST');
-    expect(received[0].url).toBe('/v1/payments');
+    expect(received[0].url).toBe('/payments');
     expect(received[0].headers['idempotency-key']).toBe('tip-1');
     expect(received[0].headers['x-request-id']).toBe('req-42');
     expect(JSON.parse(received[0].body)).toEqual({
@@ -168,18 +168,18 @@ describe('mock provider adapter: one safe retry', () => {
 });
 
 describe('mock provider adapter: read payments', () => {
-  it('getPayment reads GET /v1/payments/:id', async () => {
+  it('getPayment reads GET /payments/:id', async () => {
     const { baseUrl, received } = await startFakeProvider(answer(200, PAYMENT));
 
     expect(await providerAt(baseUrl).getPayment('pay_123')).toEqual(PAYMENT);
-    expect(received[0]).toMatchObject({ method: 'GET', url: '/v1/payments/pay_123' });
+    expect(received[0]).toMatchObject({ method: 'GET', url: '/payments/pay_123' });
   });
 
-  it('findPaymentByReference reads GET /v1/payments?reference=…', async () => {
+  it('findPaymentByReference reads GET /payments?reference=…', async () => {
     const { baseUrl, received } = await startFakeProvider(answer(200, PAYMENT));
 
     expect(await providerAt(baseUrl).findPaymentByReference('tip-1')).toEqual(PAYMENT);
-    expect(received[0]).toMatchObject({ method: 'GET', url: '/v1/payments?reference=tip-1' });
+    expect(received[0]).toMatchObject({ method: 'GET', url: '/payments?reference=tip-1' });
   });
 
   it('a payment unknown to the provider (404) gives null, not an error', async () => {
@@ -194,6 +194,6 @@ describe('mock provider adapter: read payments', () => {
     const { baseUrl, received } = await startFakeProvider(answer(404, {}));
 
     await providerAt(baseUrl).findPaymentByReference('a&b=c');
-    expect(received[0].url).toBe('/v1/payments?reference=a%26b%3Dc');
+    expect(received[0].url).toBe('/payments?reference=a%26b%3Dc');
   });
 });

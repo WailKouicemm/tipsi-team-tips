@@ -29,7 +29,7 @@ describe('creating a tip submits the payment to the provider', () => {
 
   function createTip() {
     return request(buildApp({ pool, paymentProvider: provider }))
-      .post('/api/public/restaurants/le-bistrot/tips')
+      .post('/api/v1/public/restaurants/le-bistrot/tips')
       .set('Idempotency-Key', 'key-00000001')
       .set('X-Request-Id', 'req-42')
       .send({ amountCents: 500 });
@@ -88,7 +88,7 @@ describe('creating a tip submits the payment to the provider', () => {
   describe('card token', () => {
     function createTipWithCard(paymentMethod: string, key = 'key-00000010') {
       return request(buildApp({ pool, paymentProvider: provider }))
-        .post('/api/public/restaurants/le-bistrot/tips')
+        .post('/api/v1/public/restaurants/le-bistrot/tips')
         .set('Idempotency-Key', key)
         .send({ amountCents: 500, paymentMethod });
     }

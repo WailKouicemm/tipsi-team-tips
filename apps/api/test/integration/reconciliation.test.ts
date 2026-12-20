@@ -39,7 +39,7 @@ describe('reconciliation of tips left pending', () => {
     const created = await request(
       buildApp({ pool, paymentProvider: provider, clock: fixedClock(CREATED_AT) }),
     )
-      .post('/api/public/restaurants/le-bistrot/tips')
+      .post('/api/v1/public/restaurants/le-bistrot/tips')
       .set('Idempotency-Key', 'key-00000001')
       .send({ amountCents: 500 });
     tipId = created.body.tipId;
@@ -123,7 +123,7 @@ describe('reconciliation of tips left pending', () => {
       };
       const app = buildApp({ pool, paymentProvider: silentProvider, clock: fixedClock(CREATED_AT) });
       const created = await request(app)
-        .post('/api/public/restaurants/le-bistrot/tips')
+        .post('/api/v1/public/restaurants/le-bistrot/tips')
         .set('Idempotency-Key', 'key-never-sent')
         .send({ amountCents: 700 });
       return created.body.tipId;
@@ -193,7 +193,7 @@ describe('reconciliation of tips left pending', () => {
       const second = await request(
         buildApp({ pool, paymentProvider: provider, clock: fixedClock(CREATED_AT) }),
       )
-        .post('/api/public/restaurants/le-bistrot/tips')
+        .post('/api/v1/public/restaurants/le-bistrot/tips')
         .set('Idempotency-Key', 'key-00000002')
         .send({ amountCents: 900 });
       for (const payment of provider.payments.values()) {

@@ -8,9 +8,9 @@ const LOGIN_ATTEMPTS_PER_MINUTE = 10;
 
 export function authRoutes(deps: AppDeps): Router {
   const router = Router();
-  router.post('/api/manager/login', limitPerMinute(LOGIN_ATTEMPTS_PER_MINUTE), (req, res) =>
+  router.post('/manager/login', limitPerMinute(LOGIN_ATTEMPTS_PER_MINUTE), (req, res) =>
     controller.login(deps, req, res),
   );
-  router.get('/api/manager/me', requireManager(deps), (req, res) => controller.getMe(deps, req, res));
+  router.get('/manager/me', requireManager(deps), (req, res) => controller.getMe(deps, req, res));
   return router;
 }
