@@ -115,8 +115,8 @@ export function signedWebhook(payload: unknown, nowMs: number, secret = WEBHOOK_
   return { body, signature: `t=${timestamp},v1=${v1}` };
 }
 
-export function demoManagerToken(): string {
+export function demoManagerToken(now = '2026-12-20T13:00:00.000Z'): string {
   const session = { managerId: DEMO_MANAGER.id, restaurantId: DEMO_RESTAURANT.id };
   const secret = loadConfig({ DEMO_MODE: 'true' }).SESSION_SECRET;
-  return createSessionToken(session, secret, new Date('2026-12-20T13:00:00.000Z')).token;
+  return createSessionToken(session, secret, new Date(now)).token;
 }

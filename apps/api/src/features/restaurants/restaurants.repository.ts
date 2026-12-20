@@ -5,3 +5,7 @@ export type Restaurant = { id: string; slug: string; name: string; timezone: str
 export function findRestaurantBySlug(db: Db, slug: string): Promise<Restaurant | null> {
   return db.restaurant.findUnique({ where: { slug } });
 }
+
+export function findRestaurantById(db: Db, id: string) {
+  return db.restaurant.findUniqueOrThrow({ where: { id } });
+}

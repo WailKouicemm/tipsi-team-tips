@@ -1,6 +1,7 @@
 import express, { type Express } from 'express';
 import helmet from 'helmet';
 import { authRoutes } from './features/auth/auth.routes';
+import { dashboardRoutes } from './features/dashboard/dashboard.routes';
 import { healthRoutes } from './features/health/health.routes';
 import { restaurantsRoutes } from './features/restaurants/restaurants.routes';
 import { teamRoutes } from './features/team/team.routes';
@@ -25,6 +26,7 @@ export function createApp(deps: AppDeps): Express {
   app.use(tipsRoutes(deps));
   app.use(authRoutes(deps));
   app.use(teamRoutes(deps));
+  app.use(dashboardRoutes(deps));
 
   app.use(() => {
     throw notFound('Route not found.');

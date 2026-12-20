@@ -22,3 +22,13 @@ export async function insertTipEvent(
 ): Promise<void> {
   await db.tipEvent.create({ data: { tipId, type, data: data as Prisma.InputJsonObject, createdAt: at } });
 }
+
+export async function listTipEvents(db: Db, tipId: string) {
+  const rows = await db.tipEvent.findMany({ where: { tipId }, orderBy: { id: 'asc' } });
+  return rows.map((row) => ({
+    id: Number(row.id),
+    type: row.type as TipEventType,
+    data: row.data,
+    createdAt: row.createdAt,
+  }));
+}

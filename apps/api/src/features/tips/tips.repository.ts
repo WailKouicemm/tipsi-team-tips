@@ -50,6 +50,14 @@ export async function insertTipIfNew(db: Db, tip: NewTip): Promise<Tip | null> {
   return rows[0] ? toTip(rows[0]) : null;
 }
 
+export async function listTipsForDay(db: Db, restaurantId: string, date: string): Promise<Tip[]> {
+  const rows = await db.tip.findMany({
+    where: { restaurantId, businessDate: dayToDate(date) },
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+  });
+  return rows.map(toTip);
+}
+
 export async function findTipById(db: Db, id: string): Promise<Tip | null> {
   const row = await db.tip.findUnique({ where: { id } });
   return row ? toTip(row) : null;

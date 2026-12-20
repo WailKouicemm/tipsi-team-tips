@@ -17,3 +17,16 @@ export function toTipPublic(tip: Tip): TipPublic {
     failureReason: tip.failureReason,
   };
 }
+
+export function toTipDetails(tip: Tip) {
+  return {
+    id: tip.id,
+    amountCents: tip.amountCents,
+    currency: tip.currency,
+    status: tip.status,
+    failureReason: tip.failureReason,
+    providerPaymentId: tip.providerPaymentId,
+    createdAt: tip.createdAt,
+    updatedAt: tip.updatedAt,
+  };
+}
