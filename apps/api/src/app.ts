@@ -1,6 +1,7 @@
 import express, { type Express } from 'express';
 import helmet from 'helmet';
 import { authRoutes } from './features/auth/auth.routes';
+import { closingRoutes } from './features/closing/closing.routes';
 import { dashboardRoutes } from './features/dashboard/dashboard.routes';
 import { healthRoutes } from './features/health/health.routes';
 import { restaurantsRoutes } from './features/restaurants/restaurants.routes';
@@ -31,6 +32,7 @@ export function createApp(deps: AppDeps): Express {
     authRoutes(deps),
     teamRoutes(deps),
     dashboardRoutes(deps),
+    closingRoutes(deps),
   );
 
   app.use(() => {

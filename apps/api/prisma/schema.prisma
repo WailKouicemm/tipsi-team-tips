@@ -18,6 +18,7 @@ model Restaurant {
   shifts   Shift[]
   tips     Tip[]
   managers Manager[]
+  closings DayClosing[]
 
   @@map("restaurants")
 }
@@ -29,7 +30,8 @@ model Manager {
   passwordHash String   @map("password_hash")
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
 
-  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  restaurant Restaurant   @relation(fields: [restaurantId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  closings   DayClosing[]
 
   @@map("managers")
 }
@@ -43,6 +45,7 @@ model TeamMember {
 
   restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   shifts     Shift[]
+  dayShares  DayShare[]
 
   @@map("team_members")
 }
@@ -104,4 +107,32 @@ model TipEvent {
 
   @@index([tipId, id], map: "idx_tip_events_tip")
   @@map("tip_events")
+}
+
+model DayClosing {
+  restaurantId String   @map("restaurant_id") @db.Uuid
+  businessDate DateTime @map("business_date") @db.Date
+  totalCents   Int      @map("total_cents")
+  closedAt     DateTime @default(now()) @map("closed_at") @db.Timestamptz
+  closedBy     String?  @map("closed_by") @db.Uuid
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  manager    Manager?   @relation(fields: [closedBy], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  shares     DayShare[]
+
+  @@id([restaurantId, businessDate])
+  @@map("day_closings")
+}
+
+model DayShare {
+  restaurantId String   @map("restaurant_id") @db.Uuid
+  businessDate DateTime @map("business_date") @db.Date
+  memberId     String   @map("member_id") @db.Uuid
+  amountCents  Int      @map("amount_cents")
+
+  closing DayClosing @relation(fields: [restaurantId, businessDate], references: [restaurantId, businessDate], onDelete: NoAction, onUpdate: NoAction)
+  member  TeamMember @relation(fields: [memberId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@id([restaurantId, businessDate, memberId])
+  @@map("day_shares")
 }

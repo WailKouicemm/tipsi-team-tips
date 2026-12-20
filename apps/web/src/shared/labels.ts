@@ -19,6 +19,7 @@ const ERROR_LABELS: Record<string, string> = {
   RATE_LIMITED: 'Trop de tentatives. Patientez une minute, puis réessayez.',
   CARD_EXPIRED: 'Cette carte a expiré.',
   CARD_NOT_SUPPORTED: 'Cette carte n’est pas acceptée.',
+  DAY_CLOSED: 'Cette journée est clôturée : la présence ne peut plus changer.',
 };
 const GENERIC_ERROR = 'Le service est momentanément indisponible. Réessayez dans un instant.';
 

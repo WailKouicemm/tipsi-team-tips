@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ApiError, apiFetch } from '../../shared/api';
 import { errorLabel } from '../../shared/labels';
 import type { Dashboard, Session } from '../../shared/types';
+import { CloseDay } from './CloseDay';
 import { shiftDay } from './days';
 import { Presence } from './Presence';
 import { Shares } from './Shares';
@@ -84,11 +85,16 @@ export function DashboardView({ session, onLogout }: Props) {
       <div className="columns">
         <Presence
           members={dashboard.members}
-          isSaving={isSaving}
+          isSaving={isSaving || dashboard.closing !== null}
           onChange={(memberIds) => saveThenReload(`/manager/shifts/${dashboard.date}`, 'PUT', { memberIds })}
         />
         <Shares shares={dashboard.shares} unallocatedCents={dashboard.unallocatedCents} />
       </div>
+      <CloseDay
+        dashboard={dashboard}
+        isSaving={isSaving}
+        onClose={() => saveThenReload(`/manager/days/${dashboard.date}/close`, 'POST', undefined)}
+      />
       <TipList tips={dashboard.tips} timeZone={dashboard.restaurant.timezone} token={session.token} />
       <Team
         members={dashboard.members}

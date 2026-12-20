@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import type { AppDeps } from '../../shared/deps';
-import { notFound, validationError } from '../../shared/errors';
+import { dayClosed, notFound, validationError } from '../../shared/errors';
 import { isUuid } from '../../shared/utils/uuid';
+import { findClosing } from '../closing/closing.repository';
 import {
   findActiveMemberIds,
   insertMember,
@@ -39,6 +40,7 @@ export async function replacePresence(
   const memberIds = [...new Set(requestedIds.map((id) => id.toLowerCase()))];
 
   await deps.db.$transaction(async (tx) => {
+    if (await findClosing(tx, restaurantId, date)) throw dayClosed();
     const activeIds = new Set(await findActiveMemberIds(tx, restaurantId, memberIds.filter(isUuid)));
     // in case a member was deactivated: they keep the day they already worked
     const alreadyPresent = new Set(await listPresentMemberIds(tx, restaurantId, date));

@@ -25,4 +25,6 @@ export const serviceUnavailable = () =>
   new AppError('SERVICE_UNAVAILABLE', 503, 'Service temporarily unavailable.');
 export const idempotencyKeyReused = () =>
   new AppError('IDEMPOTENCY_KEY_REUSED', 409, 'This key was already used for another amount.');
+export const dayClosed = () =>
+  new AppError('DAY_CLOSED', 409, 'This day is closed: its presence can no longer change.');
 export const internalError = () => new AppError('INTERNAL_ERROR', 500, 'Internal error.');

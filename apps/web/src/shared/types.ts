@@ -41,6 +41,8 @@ export type Dashboard = {
   members: DashboardMember[];
   shares: Share[];
   unallocatedCents: number;
+  closing: { closedAt: string; totalCents: number } | null;
+  confirmedAfterClosingCents: number;
 };
 
 export type TipEvent = { type: string; data: Record<string, unknown> | null; createdAt: string };
