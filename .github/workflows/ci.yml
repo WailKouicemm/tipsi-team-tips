@@ -5,7 +5,8 @@ on:
   pull_request:
 
 jobs:
-  test:
+  quality:
+    name: Code quality
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -14,14 +15,43 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run typecheck
-      - run: npm run lint
-      - run: npm run format:check
-      - run: npm test
+      - name: Types
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Formatting
+        run: npm run format:check
 
-  docker:
+  unit:
+    name: Unit tests
     runs-on: ubuntu-latest
-    needs: test
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: API, payment provider and front
+        run: npm run test:unit
+
+  integration:
+    name: Integration tests (real PostgreSQL)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: API against PostgreSQL in Testcontainers
+        run: npm run test:integration
+
+  end-to-end:
+    name: End-to-end (Docker stack)
+    runs-on: ubuntu-latest
+    needs: [quality, unit, integration]
     steps:
       - uses: actions/checkout@v5
       - name: Build and start the stack, wait for the healthchecks
