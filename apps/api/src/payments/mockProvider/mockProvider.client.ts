@@ -56,7 +56,25 @@ export function createMockPaymentProvider(options: {
     return readPayment(status, text);
   }
 
-  return { createPayment: postPayment };
+  return {
+    async createPayment(input) {
+      try {
+        return await postPayment(input);
+      } catch (firstError) {
+        if (!isAmbiguous(firstError)) throw firstError;
+        try {
+          return await postPayment(input);
+        } catch {
+          // in case the first request arrived: we still do not know if the payment exists
+          throw firstError;
+        }
+      }
+    },
+  };
+}
+
+function isAmbiguous(err: unknown): boolean {
+  return err instanceof PaymentProviderError && (err.kind === 'timeout' || err.kind === 'server_error');
 }
 
 function readPayment(status: number, text: string): Payment {

@@ -28,6 +28,7 @@ const INPUT = {
 let server: Server | undefined;
 
 afterEach(() => {
+  server?.closeAllConnections();
   server?.close();
   server = undefined;
 });
@@ -117,5 +118,51 @@ describe('mock provider adapter: clear errors', () => {
     const { baseUrl } = await startFakeProvider(answer(201, { hello: 'world' }));
 
     await expect(providerAt(baseUrl).createPayment(INPUT)).rejects.toMatchObject({ kind: 'server_error' });
+  });
+});
+
+function answersInTurn(...handlers: Handler[]): Handler {
+  let call = 0;
+  return (req, res) => handlers[Math.min(call++, handlers.length - 1)](req, res);
+}
+
+const neverAnswer: Handler = () => {};
+
+describe('mock provider adapter: one safe retry', () => {
+  it('a timeout is retried once, with the same idempotency key', async () => {
+    const { baseUrl, received } = await startFakeProvider(answersInTurn(neverAnswer, answer(201, PAYMENT)));
+
+    expect(await providerAt(baseUrl, 200).createPayment(INPUT)).toEqual(PAYMENT);
+    expect(received).toHaveLength(2);
+    expect(received.map((request) => request.headers['idempotency-key'])).toEqual(['tip-1', 'tip-1']);
+  });
+
+  it('a 5xx is retried once too: the provider may have created the payment', async () => {
+    const { baseUrl, received } = await startFakeProvider(
+      answersInTurn(answer(503, {}), answer(201, PAYMENT)),
+    );
+
+    expect(await providerAt(baseUrl).createPayment(INPUT)).toEqual(PAYMENT);
+    expect(received).toHaveLength(2);
+  });
+
+  it('two timeouts: gives up after the retry, with a timeout error', async () => {
+    const { baseUrl, received } = await startFakeProvider(neverAnswer);
+
+    await expect(providerAt(baseUrl, 200).createPayment(INPUT)).rejects.toMatchObject({ kind: 'timeout' });
+    expect(received).toHaveLength(2);
+  });
+
+  it('a timeout then a 4xx: keeps the first error, as the first request may have arrived', async () => {
+    const { baseUrl } = await startFakeProvider(answersInTurn(neverAnswer, answer(409, {})));
+
+    await expect(providerAt(baseUrl, 200).createPayment(INPUT)).rejects.toMatchObject({ kind: 'timeout' });
+  });
+
+  it('a 4xx is never retried: the request itself is wrong', async () => {
+    const { baseUrl, received } = await startFakeProvider(answer(422, {}));
+
+    await expect(providerAt(baseUrl).createPayment(INPUT)).rejects.toMatchObject({ kind: 'rejected' });
+    expect(received).toHaveLength(1);
   });
 });
