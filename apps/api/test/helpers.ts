@@ -8,7 +8,10 @@ import { createPool } from '../src/shared/database/pool';
 import { createPrisma } from '../src/shared/database/prisma';
 import type { PrismaClient } from '../src/generated/prisma/client';
 import { createLogger, type Logger } from '../src/shared/logger';
+import { parseMockProviderWebhook } from '../src/payments/mockProvider/mockProvider.webhook';
 import type { CreatePaymentInput, Payment, PaymentProvider } from '../src/payments/paymentProvider';
+
+export const WEBHOOK_SECRET = 'whsec_test';
 
 export const silentLogger = createLogger({ level: 'silent', env: 'test' });
 
@@ -74,6 +77,13 @@ export function createFakeProvider(): FakeProvider {
       return provider.onCreatePayment(input);
     },
     getPayment: async (paymentId) => provider.payments.get(paymentId) ?? null,
+    parseWebhook: (rawBody, headers, nowMs) =>
+      parseMockProviderWebhook(
+        rawBody,
+        headers['webhook-signature'] as string | undefined,
+        WEBHOOK_SECRET,
+        nowMs,
+      ),
     findPaymentByReference: async (reference) =>
       [...provider.payments.values()].find((payment) => payment.reference === reference) ?? null,
   };

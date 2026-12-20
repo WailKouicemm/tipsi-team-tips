@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { parseMockProviderWebhook } from './mockProvider.webhook';
 import {
   PaymentProviderError,
   type CreatePaymentInput,
@@ -76,6 +77,15 @@ export function createMockPaymentProvider(options: {
       }
     },
     getPayment: (paymentId) => getOrNull(`/v1/payments/${encodeURIComponent(paymentId)}`),
+    parseWebhook: (rawBody, headers, nowMs) => {
+      const signature = headers['webhook-signature'];
+      return parseMockProviderWebhook(
+        rawBody,
+        typeof signature === 'string' ? signature : undefined,
+        options.webhookSecret,
+        nowMs,
+      );
+    },
     findPaymentByReference: (reference) =>
       getOrNull(`/v1/payments?reference=${encodeURIComponent(reference)}`),
   };
