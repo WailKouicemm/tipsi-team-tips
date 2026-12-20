@@ -12,6 +12,7 @@ import {
   createFakeProvider,
   fixedClock,
   prismaFor,
+  captureLogs,
   silentLogger,
   startDatabase,
   type FakeProvider,
@@ -49,10 +50,10 @@ describe('reconciliation of tips left pending', () => {
     await container.stop();
   });
 
-  function reconcileAt(iso: string) {
+  function reconcileAt(iso: string, logger = silentLogger) {
     return reconcilePendingTips({
       config: loadConfig({ DEMO_MODE: 'true' }),
-      logger: silentLogger,
+      logger,
       db: prismaFor(pool),
       clock: fixedClock(iso),
       paymentProvider: provider,
@@ -147,6 +148,69 @@ describe('reconciliation of tips left pending', () => {
       await reconcileAt(THREE_MINUTES_LATER);
 
       expect(await statusOf(neverSentId)).toEqual({ status: 'pending', failure_reason: null });
+    });
+  });
+
+  describe('safety', () => {
+    it('another amount at the provider: anomaly logged as an error, the status does not change', async () => {
+      const [payment] = provider.payments.values();
+      provider.payments.set(payment.id, { ...payment, status: 'succeeded', amountCents: 50000 });
+      const { lines, logger } = captureLogs();
+
+      await reconcileAt(THREE_MINUTES_LATER, logger);
+
+      expect(await tipRow()).toEqual({ status: 'pending', failure_reason: null });
+      expect(lines.find((line) => line.event === 'tip.anomaly')).toMatchObject({ level: 'error' });
+    });
+
+    it('a webhook settled the tip meanwhile: reconciliation overwrites nothing', async () => {
+      const [payment] = provider.payments.values();
+      provider.payments.set(payment.id, { ...payment, status: 'failed', failureReason: 'card_declined' });
+      const readPayment = provider.getPayment;
+      provider.getPayment = async (paymentId) => {
+        await pool.query("UPDATE tips SET status = 'succeeded' WHERE id = $1", [tipId]);
+        return readPayment(paymentId);
+      };
+
+      await reconcileAt(THREE_MINUTES_LATER);
+
+      expect(await tipRow()).toEqual({ status: 'succeeded', failure_reason: null });
+    });
+
+    it('two runs at the same time: the second one does nothing', async () => {
+      providerDecides('succeeded');
+
+      const results = await Promise.all([reconcileAt(THREE_MINUTES_LATER), reconcileAt(THREE_MINUTES_LATER)]);
+
+      expect(results).toContain(null);
+      const { rows } = await pool.query(
+        "SELECT count(*)::int AS count FROM tip_events WHERE type = 'reconciled'",
+      );
+      expect(rows[0].count).toBe(1);
+    });
+
+    it('the provider fails on one tip: the next tips are still reconciled', async () => {
+      const second = await request(
+        buildApp({ pool, paymentProvider: provider, clock: fixedClock(CREATED_AT) }),
+      )
+        .post('/api/public/restaurants/le-bistrot/tips')
+        .set('Idempotency-Key', 'key-00000002')
+        .send({ amountCents: 900 });
+      for (const payment of provider.payments.values()) {
+        provider.payments.set(payment.id, { ...payment, status: 'succeeded' });
+      }
+      const [firstPaymentId] = provider.payments.keys();
+      const readPayment = provider.getPayment;
+      provider.getPayment = async (paymentId) => {
+        if (paymentId === firstPaymentId) throw new PaymentProviderError('timeout', 'simulated timeout');
+        return readPayment(paymentId);
+      };
+
+      await reconcileAt(THREE_MINUTES_LATER);
+
+      expect(await tipRow()).toEqual({ status: 'pending', failure_reason: null });
+      const { rows } = await pool.query('SELECT status FROM tips WHERE id = $1', [second.body.tipId]);
+      expect(rows[0].status).toBe('succeeded');
     });
   });
 });
