@@ -5,7 +5,7 @@ import { businessDate } from '../../shared/utils/businessDate';
 import { getRestaurantOrThrow } from '../restaurants/restaurants.service';
 import { submitPayment } from './paymentSubmission.service';
 import { insertTipEvent } from './tipEvents.repository';
-import { findTipByIdempotencyKey, insertTipIfNew } from './tips.repository';
+import { findTipById, findTipByIdempotencyKey, insertTipIfNew } from './tips.repository';
 import { toTipPublic, type TipPublic } from './tips.views';
 
 export type CreateTipInput = {
@@ -58,5 +58,6 @@ export async function createTip(
 
   logger.info({ event: 'tip.created', tipId: created.id, amountCents: created.amountCents }, 'Tip created');
   await submitPayment(deps, created, input.requestId);
-  return { tip: toTipPublic(created), replayed: false };
+  const fresh = await findTipById(db, created.id);
+  return { tip: toTipPublic(fresh ?? created), replayed: false };
 }

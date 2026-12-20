@@ -1,6 +1,6 @@
 import type { Tip as TipRow } from '../../generated/prisma/client';
 import { dateToDay, dayToDate, type Db } from '../../shared/database/prisma';
-import type { TipStatus } from './tips.domain';
+import type { FinalStatus, TipStatus } from './tips.domain';
 
 export type Tip = {
   id: string;
@@ -48,6 +48,25 @@ export async function insertTipIfNew(db: Db, tip: NewTip): Promise<Tip | null> {
     skipDuplicates: true,
   });
   return rows[0] ? toTip(rows[0]) : null;
+}
+
+export async function findTipById(db: Db, id: string): Promise<Tip | null> {
+  const row = await db.tip.findUnique({ where: { id } });
+  return row ? toTip(row) : null;
+}
+
+export async function updateStatusIfPending(
+  db: Db,
+  tipId: string,
+  status: FinalStatus,
+  failureReason: string | null,
+  now: Date,
+): Promise<boolean> {
+  const result = await db.tip.updateMany({
+    where: { id: tipId, status: 'pending' },
+    data: { status, failureReason, updatedAt: now },
+  });
+  return result.count === 1;
 }
 
 export async function setProviderPaymentId(

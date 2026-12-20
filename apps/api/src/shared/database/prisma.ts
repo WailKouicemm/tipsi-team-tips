@@ -7,6 +7,7 @@ export function createPrisma(pool: Pool): PrismaClient {
 }
 
 export type Db = PrismaClient | Prisma.TransactionClient;
+export type Tx = Prisma.TransactionClient;
 
 export function dayToDate(day: string): Date {
   return new Date(`${day}T00:00:00.000Z`);
