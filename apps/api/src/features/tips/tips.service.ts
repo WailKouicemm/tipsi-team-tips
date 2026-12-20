@@ -3,12 +3,15 @@ import type { AppDeps } from '../../shared/deps';
 import { businessDate } from '../../shared/utils/businessDate';
 import { getRestaurantOrThrow } from '../restaurants/restaurants.service';
 import { insertTipEvent } from './tipEvents.repository';
-import { insertTip } from './tips.repository';
+import { findTipByIdempotencyKey, insertTipIfNew } from './tips.repository';
 import { toTipPublic, type TipPublic } from './tips.views';
 
 export type CreateTipInput = { slug: string; idempotencyKey: string; amountCents: number };
 
-export async function createTip(deps: AppDeps, input: CreateTipInput): Promise<TipPublic> {
+export async function createTip(
+  deps: AppDeps,
+  input: CreateTipInput,
+): Promise<{ tip: TipPublic; replayed: boolean }> {
   const { db, clock, logger } = deps;
   const restaurant = await getRestaurantOrThrow(db, input.slug);
   const requestHash = createHash('sha256')
@@ -16,8 +19,8 @@ export async function createTip(deps: AppDeps, input: CreateTipInput): Promise<T
     .digest('hex');
   const now = clock.now();
 
-  const tip = await db.$transaction(async (tx) => {
-    const created = await insertTip(tx, {
+  const created = await db.$transaction(async (tx) => {
+    const tip = await insertTipIfNew(tx, {
       id: randomUUID(),
       restaurantId: restaurant.id,
       amountCents: input.amountCents,
@@ -26,10 +29,16 @@ export async function createTip(deps: AppDeps, input: CreateTipInput): Promise<T
       businessDate: businessDate(now, restaurant.timezone),
       now,
     });
-    await insertTipEvent(tx, created.id, 'created', { amountCents: created.amountCents }, now);
-    return created;
+    if (tip) await insertTipEvent(tx, tip.id, 'created', { amountCents: tip.amountCents }, now);
+    return tip;
   });
 
-  logger.info({ event: 'tip.created', tipId: tip.id, amountCents: tip.amountCents }, 'Tip created');
-  return toTipPublic(tip);
+  if (!created) {
+    const existing = await findTipByIdempotencyKey(db, restaurant.id, input.idempotencyKey);
+    if (!existing) throw new Error('Key already used, but tip not found');
+    return { tip: toTipPublic(existing), replayed: true };
+  }
+
+  logger.info({ event: 'tip.created', tipId: created.id, amountCents: created.amountCents }, 'Tip created');
+  return { tip: toTipPublic(created), replayed: false };
 }

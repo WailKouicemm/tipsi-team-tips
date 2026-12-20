@@ -113,4 +113,37 @@ describe('POST /api/public/restaurants/:slug/tips', () => {
       expect(rows[0].count).toBe(0);
     });
   });
+
+  describe('idempotency', () => {
+    it('the same key sent again: 200 with the same tip, nothing new in the database', async () => {
+      const first = await createTip();
+      const replay = await createTip();
+
+      expect(first.status).toBe(201);
+      expect(replay.status).toBe(200);
+      expect(replay.body).toEqual(first.body);
+      const { rows } = await pool.query('SELECT count(*)::int AS count FROM tips');
+      expect(rows[0].count).toBe(1);
+    });
+
+    it('a double click (5 requests at the same time, same key) creates one tip and one created event', async () => {
+      const app = buildApp({ pool });
+      const responses = await Promise.all(
+        Array.from({ length: 5 }, () => createTip(app, 'key-double-click')),
+      );
+
+      expect(new Set(responses.map((res) => res.body.tipId)).size).toBe(1);
+      expect(responses.map((res) => res.status).sort()).toEqual([200, 200, 200, 200, 201]);
+      const events = await pool.query("SELECT count(*)::int AS count FROM tip_events WHERE type = 'created'");
+      expect(events.rows[0].count).toBe(1);
+    });
+
+    it('another key: another tip', async () => {
+      const first = await createTip(buildApp({ pool }), 'key-00000001');
+      const second = await createTip(buildApp({ pool }), 'key-00000002');
+
+      expect(second.status).toBe(201);
+      expect(second.body.tipId).not.toBe(first.body.tipId);
+    });
+  });
 });

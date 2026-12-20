@@ -12,9 +12,9 @@ export async function createTip(deps: AppDeps, req: Request, res: Response) {
   }
   const body = createTipBody.parse(req.body);
 
-  const tip = await service.createTip(
+  const result = await service.createTip(
     { ...deps, logger: req.log },
     { slug: String(req.params.slug), idempotencyKey, ...body },
   );
-  res.status(201).json(tip);
+  res.status(result.replayed ? 200 : 201).json(result.tip);
 }

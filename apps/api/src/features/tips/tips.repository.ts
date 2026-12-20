@@ -31,18 +31,32 @@ function toTip(row: TipRow): Tip {
   return { ...row, status: row.status as TipStatus, businessDate: dateToDay(row.businessDate) };
 }
 
-export async function insertTip(db: Db, tip: NewTip): Promise<Tip> {
-  const row = await db.tip.create({
-    data: {
-      id: tip.id,
-      restaurantId: tip.restaurantId,
-      amountCents: tip.amountCents,
-      idempotencyKey: tip.idempotencyKey,
-      requestHash: tip.requestHash,
-      businessDate: dayToDate(tip.businessDate),
-      createdAt: tip.now,
-      updatedAt: tip.now,
-    },
+export async function insertTipIfNew(db: Db, tip: NewTip): Promise<Tip | null> {
+  const rows = await db.tip.createManyAndReturn({
+    data: [
+      {
+        id: tip.id,
+        restaurantId: tip.restaurantId,
+        amountCents: tip.amountCents,
+        idempotencyKey: tip.idempotencyKey,
+        requestHash: tip.requestHash,
+        businessDate: dayToDate(tip.businessDate),
+        createdAt: tip.now,
+        updatedAt: tip.now,
+      },
+    ],
+    skipDuplicates: true,
   });
-  return toTip(row);
+  return rows[0] ? toTip(rows[0]) : null;
+}
+
+export async function findTipByIdempotencyKey(
+  db: Db,
+  restaurantId: string,
+  idempotencyKey: string,
+): Promise<Tip | null> {
+  const row = await db.tip.findUnique({
+    where: { restaurantId_idempotencyKey: { restaurantId, idempotencyKey } },
+  });
+  return row ? toTip(row) : null;
 }
