@@ -11,6 +11,8 @@ import { requestLogger } from './shared/middlewares/requestLogger';
 export function createApp(deps: AppDeps): Express {
   const app = express();
   app.disable('x-powered-by');
+  // in case of nginx in front: the client IP comes from X-Forwarded-For
+  app.set('trust proxy', 1);
   app.use(helmet());
   app.use(requestLogger(deps.logger));
   app.use(express.json({ limit: '10kb' }));

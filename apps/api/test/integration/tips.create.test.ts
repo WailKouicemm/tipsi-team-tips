@@ -180,4 +180,30 @@ describe('POST /api/public/restaurants/:slug/tips', () => {
       });
     });
   });
+
+  describe('rate limit', () => {
+    it('beyond the limit per minute and per IP: 429 RATE_LIMITED, logged as a warning', async () => {
+      const { lines, logger } = captureLogs();
+      const app = buildApp({ pool, logger, environment: { RATE_LIMIT_PER_MINUTE: '3' } });
+
+      const statuses = [];
+      for (let attempt = 1; attempt <= 4; attempt++) {
+        statuses.push((await createTip(app, `key-limit-${attempt}`)).status);
+      }
+      const blocked = await createTip(app, 'key-limit-5');
+
+      expect(statuses).toEqual([201, 201, 201, 429]);
+      expect(blocked.body.error).toMatchObject({ code: 'RATE_LIMITED' });
+      expect(lines.find((line) => line.event === 'rate_limited')).toMatchObject({ level: 'warn' });
+    });
+
+    it('reading a tip is not limited', async () => {
+      const app = buildApp({ pool, environment: { RATE_LIMIT_PER_MINUTE: '1' } });
+      const { body } = await createTip(app);
+
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        expect((await request(app).get(`/api/public/tips/${body.tipId}`)).status).toBe(200);
+      }
+    });
+  });
 });

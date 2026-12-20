@@ -15,6 +15,8 @@ export const validationError = (message = 'Invalid request.', details?: unknown)
 export const idempotencyKeyRequired = () =>
   new AppError('IDEMPOTENCY_KEY_REQUIRED', 400, 'The Idempotency-Key header is required.');
 export const notFound = (message = 'Resource not found.') => new AppError('NOT_FOUND', 404, message);
+export const rateLimited = () =>
+  new AppError('RATE_LIMITED', 429, 'Too many attempts, try again in a minute.');
 export const serviceUnavailable = () =>
   new AppError('SERVICE_UNAVAILABLE', 503, 'Service temporarily unavailable.');
 export const idempotencyKeyReused = () =>

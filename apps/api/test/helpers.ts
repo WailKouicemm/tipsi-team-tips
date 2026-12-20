@@ -81,9 +81,15 @@ export function createFakeProvider(): FakeProvider {
 }
 
 export function buildApp(
-  options: { pool?: Pool; logger?: Logger; clock?: Clock; paymentProvider?: PaymentProvider } = {},
+  options: {
+    pool?: Pool;
+    logger?: Logger;
+    clock?: Clock;
+    paymentProvider?: PaymentProvider;
+    environment?: Record<string, string>;
+  } = {},
 ) {
-  const config = loadConfig({ DEMO_MODE: 'true' });
+  const config = loadConfig({ DEMO_MODE: 'true', ...options.environment });
   const db = prismaFor(options.pool ?? unreachablePool());
   const clock = options.clock ?? fixedClock('2026-12-20T13:00:00.000Z');
   const paymentProvider = options.paymentProvider ?? createFakeProvider();
