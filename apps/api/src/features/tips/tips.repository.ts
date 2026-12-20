@@ -50,6 +50,15 @@ export async function insertTipIfNew(db: Db, tip: NewTip): Promise<Tip | null> {
   return rows[0] ? toTip(rows[0]) : null;
 }
 
+export async function setProviderPaymentId(
+  db: Db,
+  tipId: string,
+  paymentId: string,
+  now: Date,
+): Promise<void> {
+  await db.tip.update({ where: { id: tipId }, data: { providerPaymentId: paymentId, updatedAt: now } });
+}
+
 export async function findTipByIdempotencyKey(
   db: Db,
   restaurantId: string,

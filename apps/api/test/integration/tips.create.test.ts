@@ -52,7 +52,10 @@ describe('POST /api/public/restaurants/:slug/tips', () => {
       body.tipId,
     ]);
     expect(tips.rows).toEqual([{ status: 'pending', amount_cents: 500, idempotency_key: 'key-00000001' }]);
-    const events = await pool.query('SELECT type, data FROM tip_events WHERE tip_id = $1', [body.tipId]);
+    const events = await pool.query(
+      "SELECT type, data FROM tip_events WHERE tip_id = $1 AND type = 'created'",
+      [body.tipId],
+    );
     expect(events.rows).toEqual([{ type: 'created', data: { amountCents: 500 } }]);
   });
 

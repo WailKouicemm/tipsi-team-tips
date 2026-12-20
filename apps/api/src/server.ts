@@ -1,4 +1,5 @@
 import { createApp } from './app';
+import { createMockPaymentProvider } from './payments/mockProvider/mockProvider.client';
 import { systemClock } from './shared/clock';
 import { loadConfig } from './shared/config';
 import { runMigrations } from './shared/database/migrate';
@@ -28,7 +29,12 @@ async function main(): Promise<void> {
   const db = createPrisma(pool);
   if (config.DEMO_MODE) await seedDemoData(db);
 
-  const app = createApp({ config, logger, db, clock: systemClock });
+  const paymentProvider = createMockPaymentProvider({
+    baseUrl: config.PAYMENT_PROVIDER_URL,
+    timeoutMs: config.PAYMENT_PROVIDER_TIMEOUT_MS,
+    webhookSecret: config.PAYMENT_PROVIDER_WEBHOOK_SECRET,
+  });
+  const app = createApp({ config, logger, db, clock: systemClock, paymentProvider });
   const server = app.listen(config.PORT, (err) => {
     if (err) {
       logger.fatal({ err, event: 'api.listen_failed' }, 'Cannot open the port');

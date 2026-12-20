@@ -3,11 +3,17 @@ import type { AppDeps } from '../../shared/deps';
 import { idempotencyKeyReused } from '../../shared/errors';
 import { businessDate } from '../../shared/utils/businessDate';
 import { getRestaurantOrThrow } from '../restaurants/restaurants.service';
+import { submitPayment } from './paymentSubmission.service';
 import { insertTipEvent } from './tipEvents.repository';
 import { findTipByIdempotencyKey, insertTipIfNew } from './tips.repository';
 import { toTipPublic, type TipPublic } from './tips.views';
 
-export type CreateTipInput = { slug: string; idempotencyKey: string; amountCents: number };
+export type CreateTipInput = {
+  slug: string;
+  idempotencyKey: string;
+  amountCents: number;
+  requestId?: string;
+};
 
 export async function createTip(
   deps: AppDeps,
@@ -30,7 +36,10 @@ export async function createTip(
       businessDate: businessDate(now, restaurant.timezone),
       now,
     });
-    if (tip) await insertTipEvent(tx, tip.id, 'created', { amountCents: tip.amountCents }, now);
+    if (tip) {
+      await insertTipEvent(tx, tip.id, 'created', { amountCents: tip.amountCents }, now);
+      await insertTipEvent(tx, tip.id, 'provider_requested', {}, now);
+    }
     return tip;
   });
 
@@ -48,5 +57,6 @@ export async function createTip(
   }
 
   logger.info({ event: 'tip.created', tipId: created.id, amountCents: created.amountCents }, 'Tip created');
+  await submitPayment(deps, created, input.requestId);
   return { tip: toTipPublic(created), replayed: false };
 }

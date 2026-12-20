@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import type { Pool } from 'pg';
 import { createApp } from '../src/app';
@@ -7,6 +8,7 @@ import { createPool } from '../src/shared/database/pool';
 import { createPrisma } from '../src/shared/database/prisma';
 import type { PrismaClient } from '../src/generated/prisma/client';
 import { createLogger, type Logger } from '../src/shared/logger';
+import type { CreatePaymentInput, Payment, PaymentProvider } from '../src/payments/paymentProvider';
 
 export const silentLogger = createLogger({ level: 'silent', env: 'test' });
 
@@ -44,9 +46,46 @@ export function fixedClock(iso: string): Clock {
   return { now: () => new Date(iso) };
 }
 
-export function buildApp(options: { pool?: Pool; logger?: Logger; clock?: Clock } = {}) {
+export type FakeProvider = PaymentProvider & {
+  calls: CreatePaymentInput[];
+  payments: Map<string, Payment>;
+  onCreatePayment: (input: CreatePaymentInput) => Promise<Payment>;
+};
+
+export function createFakeProvider(): FakeProvider {
+  const provider: FakeProvider = {
+    calls: [],
+    payments: new Map(),
+    onCreatePayment: async (input) => {
+      const payment: Payment = {
+        id: `pay_test_${randomUUID()}`,
+        status: 'pending',
+        amountCents: input.amountCents,
+        currency: input.currency,
+        reference: input.reference,
+        failureReason: null,
+        createdAt: new Date().toISOString(),
+      };
+      provider.payments.set(payment.id, payment);
+      return payment;
+    },
+    async createPayment(input) {
+      provider.calls.push(input);
+      return provider.onCreatePayment(input);
+    },
+    getPayment: async (paymentId) => provider.payments.get(paymentId) ?? null,
+    findPaymentByReference: async (reference) =>
+      [...provider.payments.values()].find((payment) => payment.reference === reference) ?? null,
+  };
+  return provider;
+}
+
+export function buildApp(
+  options: { pool?: Pool; logger?: Logger; clock?: Clock; paymentProvider?: PaymentProvider } = {},
+) {
   const config = loadConfig({ DEMO_MODE: 'true' });
   const db = prismaFor(options.pool ?? unreachablePool());
   const clock = options.clock ?? fixedClock('2026-12-20T13:00:00.000Z');
-  return createApp({ config, logger: options.logger ?? silentLogger, db, clock });
+  const paymentProvider = options.paymentProvider ?? createFakeProvider();
+  return createApp({ config, logger: options.logger ?? silentLogger, db, clock, paymentProvider });
 }

@@ -14,7 +14,7 @@ export async function createTip(deps: AppDeps, req: Request, res: Response) {
 
   const result = await service.createTip(
     { ...deps, logger: req.log },
-    { slug: String(req.params.slug), idempotencyKey, ...body },
+    { slug: String(req.params.slug), idempotencyKey, ...body, requestId: String(req.id) },
   );
   res.status(result.replayed ? 200 : 201).json(result.tip);
 }

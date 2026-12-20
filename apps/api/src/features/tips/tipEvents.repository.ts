@@ -1,7 +1,7 @@
 import type { Prisma } from '../../generated/prisma/client';
 import type { Db } from '../../shared/database/prisma';
 
-export type TipEventType = 'created';
+export type TipEventType = 'created' | 'provider_requested' | 'provider_responded';
 
 export async function insertTipEvent(
   db: Db,
