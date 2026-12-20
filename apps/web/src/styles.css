@@ -1,12 +1,25 @@
+:root {
+  --night: #060016;
+  --purple: #64197b;
+  --purple-light: #be35dd;
+  --purple-soft: #f6ecfa;
+}
+
 * {
   box-sizing: border-box;
 }
 
 body {
   margin: 0;
-  font-family: system-ui, sans-serif;
+  font-family: Inter, system-ui, sans-serif;
   color: #1f2933;
-  background: #f5f6f8;
+  background: #f7f5f9;
+  border-top: 6px solid var(--night);
+}
+
+h1,
+h2 {
+  color: var(--night);
 }
 
 .page {
@@ -38,8 +51,8 @@ button {
 
 button.primary {
   width: 100%;
-  border: none;
-  background: #2563eb;
+  border: 2px solid var(--purple-light);
+  background: var(--purple);
   color: white;
   font-weight: 600;
 }
@@ -50,8 +63,8 @@ button:disabled {
 }
 
 button.selected {
-  border-color: #2563eb;
-  background: #eff6ff;
+  border-color: var(--purple);
+  background: var(--purple-soft);
 }
 
 input {
@@ -106,7 +119,7 @@ button.link {
   padding: 0 4px;
   border: none;
   background: none;
-  color: #2563eb;
+  color: var(--purple);
   text-decoration: underline;
 }
 
@@ -171,13 +184,13 @@ tr.clickable:hover {
 }
 
 .total-main {
-  background: #eff6ff;
+  background: var(--purple-soft);
 }
 
 .big {
   font-size: 32px;
   font-weight: 700;
-  color: #1d4ed8;
+  color: var(--purple);
 }
 
 .day-nav {
@@ -260,4 +273,10 @@ details[open] summary {
 
 .closed {
   border-left: 4px solid #15803d;
+}
+
+input:focus,
+button:focus-visible {
+  outline: 2px solid var(--purple-light);
+  outline-offset: 1px;
 }
