@@ -3,7 +3,8 @@ import type { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { runMigrations } from '../../src/shared/database/migrate';
 import { createPrisma } from '../../src/shared/database/prisma';
-import { DEMO_RESTAURANT, seedDemoData } from '../../src/shared/database/seed';
+import { DEMO_MANAGER, DEMO_RESTAURANT, seedDemoData } from '../../src/shared/database/seed';
+import { verifyPassword } from '../../src/shared/utils/password';
 import { startDatabase } from '../helpers';
 
 describe('seedDemoData', () => {
@@ -53,5 +54,17 @@ describe('seedDemoData', () => {
     expect(await db.teamMember.count()).toBe(4);
     const bruno = await db.teamMember.findFirstOrThrow({ where: { displayName: 'Bruno' } });
     expect(bruno.active).toBe(false);
+  });
+
+  it('creates the demo manager of Le Bistrot, with a hashed password, once', async () => {
+    const db = createPrisma(pool);
+    await seedDemoData(db);
+    await seedDemoData(db);
+
+    const managers = await db.manager.findMany();
+    expect(managers).toHaveLength(1);
+    expect(managers[0]).toMatchObject({ username: 'bistrot', restaurantId: DEMO_RESTAURANT.id });
+    expect(managers[0].passwordHash).not.toContain(DEMO_MANAGER.password);
+    expect(await verifyPassword(DEMO_MANAGER.password, managers[0].passwordHash)).toBe(true);
   });
 });

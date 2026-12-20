@@ -14,11 +14,24 @@ model Restaurant {
   name     String
   timezone String @default("Europe/Paris")
 
-  members TeamMember[]
-  shifts  Shift[]
-  tips    Tip[]
+  members  TeamMember[]
+  shifts   Shift[]
+  tips     Tip[]
+  managers Manager[]
 
   @@map("restaurants")
+}
+
+model Manager {
+  id           String   @id @db.Uuid
+  restaurantId String   @map("restaurant_id") @db.Uuid
+  username     String   @unique
+  passwordHash String   @map("password_hash")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@map("managers")
 }
 
 model TeamMember {
@@ -33,6 +46,7 @@ model TeamMember {
 
   @@map("team_members")
 }
+
 model Shift {
   restaurantId String   @map("restaurant_id") @db.Uuid
   memberId     String   @map("member_id") @db.Uuid
@@ -46,18 +60,18 @@ model Shift {
 }
 
 model Tip {
-  id             String   @id @db.Uuid
-  restaurantId   String   @map("restaurant_id") @db.Uuid
-  amountCents    Int      @map("amount_cents")
-  currency       String   @default("EUR") @db.Char(3)
-  status         String   @default("pending")
-  failureReason  String?  @map("failure_reason")
-  idempotencyKey String   @map("idempotency_key")
-  requestHash    String   @map("request_hash")
-  providerPaymentId   String?  @unique @map("provider_payment_id")
-  businessDate   DateTime @map("business_date") @db.Date
-  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt      DateTime @default(now()) @map("updated_at") @db.Timestamptz
+  id                String   @id @db.Uuid
+  restaurantId      String   @map("restaurant_id") @db.Uuid
+  amountCents       Int      @map("amount_cents")
+  currency          String   @default("EUR") @db.Char(3)
+  status            String   @default("pending")
+  failureReason     String?  @map("failure_reason")
+  idempotencyKey    String   @map("idempotency_key")
+  requestHash       String   @map("request_hash")
+  providerPaymentId String?  @unique @map("provider_payment_id")
+  businessDate      DateTime @map("business_date") @db.Date
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime @default(now()) @map("updated_at") @db.Timestamptz
 
   restaurant    Restaurant     @relation(fields: [restaurantId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   events        TipEvent[]
@@ -67,6 +81,7 @@ model Tip {
   @@index([restaurantId, businessDate], map: "idx_tips_day")
   @@map("tips")
 }
+
 model WebhookEvent {
   eventId    String   @id @map("event_id")
   type       String
@@ -77,6 +92,7 @@ model WebhookEvent {
 
   @@map("webhook_events")
 }
+
 model TipEvent {
   id        BigInt   @id @default(autoincrement())
   tipId     String   @map("tip_id") @db.Uuid
