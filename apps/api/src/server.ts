@@ -1,4 +1,5 @@
 import { createApp } from './app';
+import { startReconciliationJob } from './features/reconciliation/reconciliation.job';
 import { createMockPaymentProvider } from './payments/mockProvider/mockProvider.client';
 import { systemClock } from './shared/clock';
 import { loadConfig } from './shared/config';
@@ -34,7 +35,8 @@ async function main(): Promise<void> {
     timeoutMs: config.PAYMENT_PROVIDER_TIMEOUT_MS,
     webhookSecret: config.PAYMENT_PROVIDER_WEBHOOK_SECRET,
   });
-  const app = createApp({ config, logger, db, clock: systemClock, paymentProvider });
+  const deps = { config, logger, db, clock: systemClock, paymentProvider };
+  const app = createApp(deps);
   const server = app.listen(config.PORT, (err) => {
     if (err) {
       logger.fatal({ err, event: 'api.listen_failed' }, 'Cannot open the port');
@@ -43,8 +45,11 @@ async function main(): Promise<void> {
     logger.info({ event: 'api.started', port: config.PORT }, 'API started');
   });
 
+  const stopReconciliation = startReconciliationJob(deps);
+
   const shutdown = (signal: string) => {
     logger.info({ event: 'api.stopping', signal }, 'Shutdown requested');
+    stopReconciliation();
     server.close(() => {
       pool.end().finally(() => {
         logger.info({ event: 'api.stopped' }, 'API stopped');
