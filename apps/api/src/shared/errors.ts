@@ -17,4 +17,6 @@ export const idempotencyKeyRequired = () =>
 export const notFound = (message = 'Resource not found.') => new AppError('NOT_FOUND', 404, message);
 export const serviceUnavailable = () =>
   new AppError('SERVICE_UNAVAILABLE', 503, 'Service temporarily unavailable.');
+export const idempotencyKeyReused = () =>
+  new AppError('IDEMPOTENCY_KEY_REUSED', 409, 'This key was already used for another amount.');
 export const internalError = () => new AppError('INTERNAL_ERROR', 500, 'Internal error.');

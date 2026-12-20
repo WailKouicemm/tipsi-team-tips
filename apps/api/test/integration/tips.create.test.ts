@@ -4,7 +4,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { runMigrations } from '../../src/shared/database/migrate';
 import { seedDemoData } from '../../src/shared/database/seed';
-import { buildApp, fixedClock, prismaFor, startDatabase } from '../helpers';
+import { buildApp, captureLogs, fixedClock, prismaFor, startDatabase } from '../helpers';
 
 describe('POST /api/public/restaurants/:slug/tips', () => {
   let container: StartedPostgreSqlContainer;
@@ -144,6 +144,37 @@ describe('POST /api/public/restaurants/:slug/tips', () => {
 
       expect(second.status).toBe(201);
       expect(second.body.tipId).not.toBe(first.body.tipId);
+    });
+  });
+
+  describe('a key reused for another request', () => {
+    it('the same key with another amount: 409 IDEMPOTENCY_KEY_REUSED, and the first tip is untouched', async () => {
+      const first = await createTip();
+      const app = buildApp({ pool });
+
+      const reused = await request(app)
+        .post('/api/public/restaurants/le-bistrot/tips')
+        .set('Idempotency-Key', 'key-00000001')
+        .send({ amountCents: 1000 });
+
+      expect(reused.status).toBe(409);
+      expect(reused.body.error.code).toBe('IDEMPOTENCY_KEY_REUSED');
+      const { rows } = await pool.query('SELECT amount_cents FROM tips WHERE id = $1', [first.body.tipId]);
+      expect(rows[0].amount_cents).toBe(500);
+    });
+
+    it('is logged as a warning, to spot a buggy client', async () => {
+      await createTip();
+      const { lines, logger } = captureLogs();
+
+      await request(buildApp({ pool, logger }))
+        .post('/api/public/restaurants/le-bistrot/tips')
+        .set('Idempotency-Key', 'key-00000001')
+        .send({ amountCents: 1000 });
+
+      expect(lines.find((line) => line.event === 'tip.idempotency_key_reused')).toMatchObject({
+        level: 'warn',
+      });
     });
   });
 });

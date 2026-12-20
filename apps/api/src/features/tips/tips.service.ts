@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { AppDeps } from '../../shared/deps';
+import { idempotencyKeyReused } from '../../shared/errors';
 import { businessDate } from '../../shared/utils/businessDate';
 import { getRestaurantOrThrow } from '../restaurants/restaurants.service';
 import { insertTipEvent } from './tipEvents.repository';
@@ -36,6 +37,13 @@ export async function createTip(
   if (!created) {
     const existing = await findTipByIdempotencyKey(db, restaurant.id, input.idempotencyKey);
     if (!existing) throw new Error('Key already used, but tip not found');
+    if (existing.requestHash !== requestHash) {
+      logger.warn(
+        { event: 'tip.idempotency_key_reused', tipId: existing.id },
+        'Key reused for another request',
+      );
+      throw idempotencyKeyReused();
+    }
     return { tip: toTipPublic(existing), replayed: true };
   }
 
