@@ -56,6 +56,11 @@ export function createMockPaymentProvider(options: {
     return readPayment(status, text);
   }
 
+  async function getOrNull(path: string): Promise<Payment | null> {
+    const { status, text } = await send('GET', path);
+    return status === 404 ? null : readPayment(status, text);
+  }
+
   return {
     async createPayment(input) {
       try {
@@ -70,6 +75,9 @@ export function createMockPaymentProvider(options: {
         }
       }
     },
+    getPayment: (paymentId) => getOrNull(`/v1/payments/${encodeURIComponent(paymentId)}`),
+    findPaymentByReference: (reference) =>
+      getOrNull(`/v1/payments?reference=${encodeURIComponent(reference)}`),
   };
 }
 

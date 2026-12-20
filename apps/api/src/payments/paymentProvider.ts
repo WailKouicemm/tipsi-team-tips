@@ -22,6 +22,8 @@ export type CreatePaymentInput = {
 
 export interface PaymentProvider {
   createPayment(input: CreatePaymentInput): Promise<Payment>;
+  getPayment(paymentId: string): Promise<Payment | null>;
+  findPaymentByReference(reference: string): Promise<Payment | null>;
 }
 
 export type PaymentProviderErrorKind = 'unreachable' | 'timeout' | 'server_error' | 'rejected';

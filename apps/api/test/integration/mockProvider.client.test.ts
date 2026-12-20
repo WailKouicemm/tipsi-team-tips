@@ -166,3 +166,34 @@ describe('mock provider adapter: one safe retry', () => {
     expect(received).toHaveLength(1);
   });
 });
+
+describe('mock provider adapter: read payments', () => {
+  it('getPayment reads GET /v1/payments/:id', async () => {
+    const { baseUrl, received } = await startFakeProvider(answer(200, PAYMENT));
+
+    expect(await providerAt(baseUrl).getPayment('pay_123')).toEqual(PAYMENT);
+    expect(received[0]).toMatchObject({ method: 'GET', url: '/v1/payments/pay_123' });
+  });
+
+  it('findPaymentByReference reads GET /v1/payments?reference=…', async () => {
+    const { baseUrl, received } = await startFakeProvider(answer(200, PAYMENT));
+
+    expect(await providerAt(baseUrl).findPaymentByReference('tip-1')).toEqual(PAYMENT);
+    expect(received[0]).toMatchObject({ method: 'GET', url: '/v1/payments?reference=tip-1' });
+  });
+
+  it('a payment unknown to the provider (404) gives null, not an error', async () => {
+    const { baseUrl } = await startFakeProvider(answer(404, { error: 'not found' }));
+    const provider = providerAt(baseUrl);
+
+    expect(await provider.getPayment('pay_unknown')).toBeNull();
+    expect(await provider.findPaymentByReference('tip-unknown')).toBeNull();
+  });
+
+  it('a reference with special characters is encoded in the URL', async () => {
+    const { baseUrl, received } = await startFakeProvider(answer(404, {}));
+
+    await providerAt(baseUrl).findPaymentByReference('a&b=c');
+    expect(received[0].url).toBe('/v1/payments?reference=a%26b%3Dc');
+  });
+});
