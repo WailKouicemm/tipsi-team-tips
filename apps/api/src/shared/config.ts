@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 const DEV_WEBHOOK_SECRET = 'whsec_dev_only';
 const DEV_SESSION_SECRET = 'dev-session-secret';
+const MIN_SESSION_SECRET_LENGTH = 32;
 
 const environmentSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -36,6 +37,11 @@ export function loadConfig(environment: Record<string, string | undefined> = pro
       DEV_WEBHOOK_SECRET,
     );
     refuseDevelopmentSecret('SESSION_SECRET', config.SESSION_SECRET, DEV_SESSION_SECRET);
+    if (config.SESSION_SECRET.length < MIN_SESSION_SECRET_LENGTH) {
+      throw new Error(
+        `Invalid configuration: SESSION_SECRET must be at least ${MIN_SESSION_SECRET_LENGTH} characters.`,
+      );
+    }
   }
   return config;
 }

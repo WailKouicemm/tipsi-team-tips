@@ -3,7 +3,7 @@ import { loadConfig } from '../../src/shared/config';
 
 const REAL_SECRETS = {
   PAYMENT_PROVIDER_WEBHOOK_SECRET: 'whsec_prod_123',
-  SESSION_SECRET: 'prod-session-456',
+  SESSION_SECRET: 'a-long-random-production-session-secret',
 };
 
 describe('loadConfig', () => {
@@ -48,7 +48,7 @@ describe('loadConfig', () => {
   });
 
   it('outside demo mode, refuses the development secrets', () => {
-    expect(() => loadConfig({ SESSION_SECRET: 'prod-session-456' })).toThrow(
+    expect(() => loadConfig({ SESSION_SECRET: REAL_SECRETS.SESSION_SECRET })).toThrow(
       /PAYMENT_PROVIDER_WEBHOOK_SECRET must be changed/,
     );
     expect(() => loadConfig({ PAYMENT_PROVIDER_WEBHOOK_SECRET: 'whsec_prod_123' })).toThrow(
@@ -58,5 +58,11 @@ describe('loadConfig', () => {
 
   it('outside demo mode, accepts real secrets', () => {
     expect(() => loadConfig(REAL_SECRETS)).not.toThrow();
+  });
+
+  it('outside demo mode, refuses a session secret shorter than 32 characters: it signs the manager sessions', () => {
+    expect(() => loadConfig({ ...REAL_SECRETS, SESSION_SECRET: 'short-secret-123' })).toThrow(
+      /SESSION_SECRET must be at least 32 characters/,
+    );
   });
 });
