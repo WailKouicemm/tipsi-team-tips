@@ -7,6 +7,7 @@ export type TipEventType =
   | 'provider_responded'
   | 'provider_timeout'
   | 'provider_error'
+  | 'webhook_received'
   | 'status_changed';
 
 export async function insertTipEvent(

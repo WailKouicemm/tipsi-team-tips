@@ -55,6 +55,12 @@ export async function findTipById(db: Db, id: string): Promise<Tip | null> {
   return row ? toTip(row) : null;
 }
 
+export async function lockTipById(db: Db, id: string): Promise<Tip | null> {
+  // Prisma cannot write FOR UPDATE: the row stays locked until the transaction ends
+  await db.$queryRaw`SELECT id FROM tips WHERE id = ${id}::uuid FOR UPDATE`;
+  return findTipById(db, id);
+}
+
 export async function updateStatusIfPending(
   db: Db,
   tipId: string,

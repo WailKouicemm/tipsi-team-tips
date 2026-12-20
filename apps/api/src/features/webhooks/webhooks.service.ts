@@ -1,6 +1,7 @@
 import type { IncomingHttpHeaders } from 'node:http';
 import type { AppDeps } from '../../shared/deps';
 import { invalidSignature, validationError } from '../../shared/errors';
+import { applyPaymentEvent } from './paymentEvents.service';
 
 export type WebhookResult = { received: true; ignored?: true };
 
@@ -27,5 +28,6 @@ export async function handlePaymentWebhook(
     );
     return { received: true, ignored: true };
   }
+  await deps.db.$transaction((tx) => applyPaymentEvent(tx, deps, parsed.event));
   return { received: true };
 }
