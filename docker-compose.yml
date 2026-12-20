@@ -50,5 +50,26 @@ services:
       start_period: 10s
     restart: unless-stopped
 
+  payment-provider:
+    logging: *logging
+    build: { context: ., dockerfile: apps/mock-payment-provider/Dockerfile }
+    init: true
+    environment:
+      PORT: '4001'
+      WEBHOOK_URL: http://api:3000/api/v1/webhooks/payment-provider
+      WEBHOOK_SECRET: ${PAYMENT_PROVIDER_WEBHOOK_SECRET:-whsec_dev_only}
+      DECISION_MIN_MS: ${DECISION_MIN_MS:-2000}
+      DECISION_MAX_MS: ${DECISION_MAX_MS:-5000}
+      FAILURE_RATE: ${FAILURE_RATE:-0.2}
+      DUPLICATE_RATE: ${DUPLICATE_RATE:-0.3}
+    ports:
+      - '127.0.0.1:4001:4001'
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:4001/health']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
 volumes:
   db-data:

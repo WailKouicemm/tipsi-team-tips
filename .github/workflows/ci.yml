@@ -26,8 +26,8 @@ jobs:
       - uses: actions/checkout@v5
       - name: Build and start the stack, wait for the healthchecks
         run: docker compose up --build -d --wait
-      - name: The API answers
-        run: curl -fsS http://127.0.0.1:3000/ready && curl -fsS http://127.0.0.1:3000/api/v1/public/restaurants/le-bistrot
+      - name: One real tip, paid by card, settled by the webhook
+        run: scripts/smoke.sh
       - name: Logs on failure
         if: failure()
         run: docker compose logs
