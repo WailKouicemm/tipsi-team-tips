@@ -3,6 +3,7 @@ import helmet from 'helmet';
 import { healthRoutes } from './features/health/health.routes';
 import { restaurantsRoutes } from './features/restaurants/restaurants.routes';
 import { tipsRoutes } from './features/tips/tips.routes';
+import { webhooksRoutes } from './features/webhooks/webhooks.routes';
 import type { AppDeps } from './shared/deps';
 import { notFound } from './shared/errors';
 import { errorHandler } from './shared/middlewares/errorHandler';
@@ -15,6 +16,7 @@ export function createApp(deps: AppDeps): Express {
   app.set('trust proxy', 1);
   app.use(helmet());
   app.use(requestLogger(deps.logger));
+  app.use(webhooksRoutes(deps));
   app.use(express.json({ limit: '10kb' }));
   app.use(healthRoutes(deps));
   app.use(restaurantsRoutes(deps));

@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import type { Pool } from 'pg';
 import { createApp } from '../src/app';
@@ -104,4 +104,11 @@ export function buildApp(
   const clock = options.clock ?? fixedClock('2026-12-20T13:00:00.000Z');
   const paymentProvider = options.paymentProvider ?? createFakeProvider();
   return createApp({ config, logger: options.logger ?? silentLogger, db, clock, paymentProvider });
+}
+
+export function signedWebhook(payload: unknown, nowMs: number, secret = WEBHOOK_SECRET) {
+  const body = JSON.stringify(payload);
+  const timestamp = Math.floor(nowMs / 1000);
+  const v1 = createHmac('sha256', secret).update(`${timestamp}.`).update(body).digest('hex');
+  return { body, signature: `t=${timestamp},v1=${v1}` };
 }
