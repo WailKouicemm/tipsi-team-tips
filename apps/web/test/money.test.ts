@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatCents, formatCentsShort, parseEurosToCents } from '../src/money';
+import { formatCents, formatCentsShort, parseEurosToCents } from '../src/shared/money';
 
 const plain = (text: string) => text.replace(/\s/g, ' ');
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ApiError, NetworkError } from '../src/api';
-import { errorLabel, failureLabel, STATUS_LABELS, timelineSteps } from '../src/labels';
+import { ApiError, NetworkError } from '../src/shared/api';
+import { errorLabel, failureLabel, STATUS_LABELS, timelineSteps } from '../src/shared/labels';
 
 const TECHNICAL_WORDS = /webhook|provider|prestataire|token|idempot|_|[A-Z]{3,}/;
 

@@ -97,3 +97,19 @@ th {
   padding: 8px 4px;
   border-bottom: 1px solid #e5e7eb;
 }
+
+.center {
+  text-align: center;
+}
+
+button.link {
+  padding: 0 4px;
+  border: none;
+  background: none;
+  color: #2563eb;
+  text-decoration: underline;
+}
+
+h2 {
+  font-size: 18px;
+}
