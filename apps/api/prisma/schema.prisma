@@ -47,6 +47,7 @@ model TeamMember {
   shifts        Shift[]
   closingShares ClosingShare[]
 
+  @@index([restaurantId], map: "idx_team_members_restaurant")
   @@map("team_members")
 }
 
@@ -59,6 +60,7 @@ model Shift {
   member     TeamMember @relation(fields: [memberId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@id([memberId, businessDate])
+  @@index([restaurantId, businessDate], map: "idx_shifts_day")
   @@map("shifts")
 }
 
@@ -134,5 +136,6 @@ model ClosingShare {
   member  TeamMember @relation(fields: [memberId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@id([closingId, memberId])
+  @@index([memberId], map: "idx_closing_shares_member")
   @@map("closing_shares")
 }
