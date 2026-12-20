@@ -24,7 +24,8 @@ export async function transitionTip(
   if (!changed) return false;
 
   const data = { from: 'pending', to: change.to, reason: change.reason, source: change.source };
-  await insertTipEvent(tx, change.tipId, 'status_changed', data, now);
+  const eventType = change.source === 'reconciliation' ? 'reconciled' : 'status_changed';
+  await insertTipEvent(tx, change.tipId, eventType, data, now);
   deps.logger.info({ event: `tip.${change.to}`, tipId: change.tipId, ...data }, `Tip ${change.to}`);
   return true;
 }

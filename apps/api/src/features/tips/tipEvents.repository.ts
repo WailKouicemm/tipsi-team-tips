@@ -10,7 +10,8 @@ export type TipEventType =
   | 'webhook_received'
   | 'webhook_duplicate_ignored'
   | 'status_changed'
-  | 'anomaly';
+  | 'anomaly'
+  | 'reconciled';
 
 export async function insertTipEvent(
   db: Db,
