@@ -12,7 +12,7 @@ export function createApp(deps: AppDeps): Express {
   app.use(helmet());
   app.use(requestLogger(deps.logger));
   app.use(express.json({ limit: '10kb' }));
-  app.use(healthRoutes());
+  app.use(healthRoutes(deps));
 
   app.use(() => {
     throw notFound('Route not found.');

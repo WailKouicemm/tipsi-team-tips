@@ -18,6 +18,6 @@ export function requestLogger(logger: Logger) {
     genReqId: reuseOrCreateRequestId,
     customAttributeKeys: { reqId: 'requestId' },
     quietReqLogger: true,
-    autoLogging: { ignore: (req) => req.url === '/health' },
+    autoLogging: { ignore: (req) => req.url === '/health' || req.url === '/ready' },
   });
 }
