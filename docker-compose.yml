@@ -1,0 +1,54 @@
+name: tipsi-team-tips
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: '10m', max-file: '3' }
+
+services:
+  db:
+    logging: *logging
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: tipsi
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tipsi}
+      POSTGRES_DB: tipsi
+    ports:
+      - '127.0.0.1:5433:5432'
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U tipsi -d tipsi']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  api:
+    logging: *logging
+    build: { context: ., dockerfile: apps/api/Dockerfile }
+    init: true
+    environment:
+      NODE_ENV: production
+      PORT: '3000'
+      DATABASE_URL: postgres://tipsi:${POSTGRES_PASSWORD:-tipsi}@db:5432/tipsi
+      PAYMENT_PROVIDER_URL: ${PAYMENT_PROVIDER_URL:-http://payment-provider:4001}
+      PAYMENT_PROVIDER_WEBHOOK_SECRET: ${PAYMENT_PROVIDER_WEBHOOK_SECRET:-whsec_dev_only}
+      SESSION_SECRET: ${SESSION_SECRET:-dev-session-secret}
+      DEMO_MODE: ${DEMO_MODE:-true}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      RECONCILE_INTERVAL_MS: ${RECONCILE_INTERVAL_MS:-30000}
+      RECONCILE_AFTER_MS: ${RECONCILE_AFTER_MS:-120000}
+    ports:
+      - '127.0.0.1:3000:3000'
+    depends_on:
+      db: { condition: service_healthy }
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:3000/ready']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+
+volumes:
+  db-data:

@@ -7,7 +7,9 @@
     "pretypecheck": "prisma generate",
     "pretest": "prisma generate",
     "dev": "tsx watch src/server.ts",
-    "start": "tsx src/server.ts",
+    "prebuild": "prisma generate",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm test
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build and start the stack, wait for the healthchecks
+        run: docker compose up --build -d --wait
+      - name: The API answers
+        run: curl -fsS http://127.0.0.1:3000/ready && curl -fsS http://127.0.0.1:3000/api/public/restaurants/le-bistrot
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs
