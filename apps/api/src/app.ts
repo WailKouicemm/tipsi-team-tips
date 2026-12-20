@@ -3,6 +3,7 @@ import helmet from 'helmet';
 import { authRoutes } from './features/auth/auth.routes';
 import { healthRoutes } from './features/health/health.routes';
 import { restaurantsRoutes } from './features/restaurants/restaurants.routes';
+import { teamRoutes } from './features/team/team.routes';
 import { tipsRoutes } from './features/tips/tips.routes';
 import { webhooksRoutes } from './features/webhooks/webhooks.routes';
 import type { AppDeps } from './shared/deps';
@@ -23,6 +24,7 @@ export function createApp(deps: AppDeps): Express {
   app.use(restaurantsRoutes(deps));
   app.use(tipsRoutes(deps));
   app.use(authRoutes(deps));
+  app.use(teamRoutes(deps));
 
   app.use(() => {
     throw notFound('Route not found.');

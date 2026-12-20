@@ -4,6 +4,8 @@ import type { Pool } from 'pg';
 import { createApp } from '../src/app';
 import type { Clock } from '../src/shared/clock';
 import { loadConfig } from '../src/shared/config';
+import { DEMO_MANAGER, DEMO_RESTAURANT } from '../src/shared/database/seed';
+import { createSessionToken } from '../src/shared/utils/session';
 import { createPool } from '../src/shared/database/pool';
 import { createPrisma } from '../src/shared/database/prisma';
 import type { PrismaClient } from '../src/generated/prisma/client';
@@ -111,4 +113,10 @@ export function signedWebhook(payload: unknown, nowMs: number, secret = WEBHOOK_
   const timestamp = Math.floor(nowMs / 1000);
   const v1 = createHmac('sha256', secret).update(`${timestamp}.`).update(body).digest('hex');
   return { body, signature: `t=${timestamp},v1=${v1}` };
+}
+
+export function demoManagerToken(): string {
+  const session = { managerId: DEMO_MANAGER.id, restaurantId: DEMO_RESTAURANT.id };
+  const secret = loadConfig({ DEMO_MODE: 'true' }).SESSION_SECRET;
+  return createSessionToken(session, secret, new Date('2026-12-20T13:00:00.000Z')).token;
 }
