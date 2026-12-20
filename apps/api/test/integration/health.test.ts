@@ -1,14 +1,6 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
-import { createApp } from '../../src/app';
-import { loadConfig } from '../../src/shared/config';
-import { createLogger } from '../../src/shared/logger';
-
-function buildApp() {
-  const config = loadConfig({ DEMO_MODE: 'true' });
-  const logger = createLogger({ level: 'silent', env: 'test' });
-  return createApp({ config, logger });
-}
+import { buildApp } from '../helpers';
 
 describe('GET /health', () => {
   it('answers 200 while the process is alive', async () => {

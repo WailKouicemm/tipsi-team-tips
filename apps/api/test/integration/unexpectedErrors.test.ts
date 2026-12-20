@@ -1,24 +1,12 @@
 import express from 'express';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
-import { createApp } from '../../src/app';
-import { loadConfig } from '../../src/shared/config';
-import { createLogger } from '../../src/shared/logger';
 import { errorHandler } from '../../src/shared/middlewares/errorHandler';
 import { requestLogger } from '../../src/shared/middlewares/requestLogger';
-
-function buildApp() {
-  const config = loadConfig({ DEMO_MODE: 'true' });
-  const logger = createLogger({ level: 'silent', env: 'test' });
-  return createApp({ config, logger });
-}
+import { buildApp, captureLogs } from '../helpers';
 
 function appWithBrokenRoute() {
-  const lines: Record<string, unknown>[] = [];
-  const logger = createLogger(
-    { level: 'info', env: 'test' },
-    { write: (line: string) => lines.push(JSON.parse(line)) },
-  );
+  const { lines, logger } = captureLogs();
   const app = express();
   app.use(requestLogger(logger));
   app.get('/broken', () => {
