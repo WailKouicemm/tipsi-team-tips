@@ -81,7 +81,10 @@ export async function setProviderPaymentId(
   paymentId: string,
   now: Date,
 ): Promise<void> {
-  await db.tip.update({ where: { id: tipId }, data: { providerPaymentId: paymentId, updatedAt: now } });
+  await db.tip.updateMany({
+    where: { id: tipId, providerPaymentId: null },
+    data: { providerPaymentId: paymentId, updatedAt: now },
+  });
 }
 
 export async function findTipByIdempotencyKey(

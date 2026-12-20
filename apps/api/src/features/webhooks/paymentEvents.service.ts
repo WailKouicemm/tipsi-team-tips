@@ -4,7 +4,7 @@ import type { AppDeps } from '../../shared/deps';
 import { amountMismatch } from '../../shared/utils/money';
 import { isUuid } from '../../shared/utils/uuid';
 import { insertTipEvent } from '../tips/tipEvents.repository';
-import { lockTipById } from '../tips/tips.repository';
+import { lockTipById, setProviderPaymentId } from '../tips/tips.repository';
 import { transitionTip } from '../tips/transition.service';
 import { insertWebhookEventIfNew } from './webhooks.repository';
 
@@ -47,6 +47,9 @@ export async function applyPaymentEvent(tx: Tx, deps: AppDeps, event: PaymentEve
       received: { amountCents: event.amountCents, currency: event.currency },
     });
   }
+  // in case the webhook arrived before the answer to our call
+  if (!tip.providerPaymentId) await setProviderPaymentId(tx, tip.id, event.paymentId, now);
+
   if (tip.status !== 'pending') {
     if (tip.status !== event.to) {
       await reportAnomaly(tx, deps, tip.id, {
