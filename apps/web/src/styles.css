@@ -113,3 +113,48 @@ button.link {
 h2 {
   font-size: 18px;
 }
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.toolbar h1 {
+  flex: 1;
+}
+
+.toolbar input {
+  width: auto;
+}
+
+label.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+}
+
+label.checkbox input {
+  width: auto;
+}
+
+td.amount {
+  text-align: right;
+}
+
+.columns {
+  display: flex;
+  gap: 16px;
+}
+
+.columns > * {
+  flex: 1;
+}
+
+@media (max-width: 640px) {
+  .columns {
+    flex-direction: column;
+  }
+}
