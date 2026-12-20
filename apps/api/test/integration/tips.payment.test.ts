@@ -84,4 +84,37 @@ describe('creating a tip submits the payment to the provider', () => {
 
     expect(provider.calls).toHaveLength(1);
   });
+
+  describe('card token', () => {
+    function createTipWithCard(paymentMethod: string, key = 'key-00000010') {
+      return request(buildApp({ pool, paymentProvider: provider }))
+        .post('/api/public/restaurants/le-bistrot/tips')
+        .set('Idempotency-Key', key)
+        .send({ amountCents: 500, paymentMethod });
+    }
+
+    it('forwards the card token, created by the browser at the provider, as it is', async () => {
+      await createTipWithCard('tok_abc123');
+
+      expect(provider.calls[0].paymentMethod).toBe('tok_abc123');
+    });
+
+    it.each(['4242424242424242', 'tok_', 'tok_with space'])(
+      'refuses "%s": the API only accepts a card token, never a card number',
+      async (paymentMethod) => {
+        const res = await createTipWithCard(paymentMethod);
+
+        expect(res.status).toBe(400);
+        expect(res.body.error.details).toHaveProperty('paymentMethod');
+        expect(provider.calls).toHaveLength(0);
+      },
+    );
+
+    it('the same key with another card token: 409', async () => {
+      await createTipWithCard('tok_first');
+      const res = await createTipWithCard('tok_second');
+
+      expect(res.status).toBe(409);
+    });
+  });
 });

@@ -13,6 +13,7 @@ export type CreateTipInput = {
   slug: string;
   idempotencyKey: string;
   amountCents: number;
+  paymentMethod?: string;
   requestId?: string;
 };
 
@@ -23,7 +24,7 @@ export async function createTip(
   const { db, clock, logger } = deps;
   const restaurant = await getRestaurantOrThrow(db, input.slug);
   const requestHash = createHash('sha256')
-    .update(JSON.stringify({ amountCents: input.amountCents }))
+    .update(JSON.stringify({ amountCents: input.amountCents, paymentMethod: input.paymentMethod }))
     .digest('hex');
   const now = clock.now();
 
@@ -58,7 +59,7 @@ export async function createTip(
   }
 
   logger.info({ event: 'tip.created', tipId: created.id, amountCents: created.amountCents }, 'Tip created');
-  await submitPayment(deps, created, input.requestId);
+  await submitPayment(deps, created, input.paymentMethod, input.requestId);
   const fresh = await findTipById(db, created.id);
   return { tip: toTipPublic(fresh ?? created), replayed: false };
 }

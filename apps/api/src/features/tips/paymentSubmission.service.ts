@@ -13,7 +13,12 @@ const FAILURE_REASON_BY_KIND: Partial<Record<PaymentProviderErrorKind, string>> 
   rejected: 'provider_rejected',
 };
 
-export async function submitPayment(deps: AppDeps, tip: Tip, requestId?: string): Promise<void> {
+export async function submitPayment(
+  deps: AppDeps,
+  tip: Tip,
+  paymentMethod?: string,
+  requestId?: string,
+): Promise<void> {
   const { db, paymentProvider, clock, logger } = deps;
   let payment: Payment;
   try {
@@ -22,6 +27,7 @@ export async function submitPayment(deps: AppDeps, tip: Tip, requestId?: string)
       reference: tip.id,
       amountCents: tip.amountCents,
       currency: tip.currency,
+      paymentMethod,
       requestId,
     });
   } catch (err) {
