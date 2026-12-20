@@ -94,4 +94,35 @@ describe('a payment webhook changes the tip status', () => {
     const res = await request(app()).get(`/api/public/tips/${tipId}`);
     expect(res.body.status).toBe('succeeded');
   });
+
+  describe('duplicates', () => {
+    it('the same event sent again: 200, nothing changes, and the duplicate is noted in the timeline', async () => {
+      await sendPaymentWebhook('payment.succeeded');
+      const again = await sendPaymentWebhook('payment.succeeded');
+
+      expect(again.status).toBe(200);
+      expect(again.body).toEqual({ received: true });
+      const types = (await timeline()).map((event) => event.type);
+      expect(types.filter((type) => type === 'status_changed')).toHaveLength(1);
+      expect(types.at(-1)).toBe('webhook_duplicate_ignored');
+    });
+
+    it('3 copies at the same time: one status change only, all answered 200', async () => {
+      const responses = await Promise.all([1, 2, 3].map(() => sendPaymentWebhook('payment.succeeded')));
+
+      expect(responses.map((res) => res.status)).toEqual([200, 200, 200]);
+      const types = (await timeline()).map((event) => event.type);
+      expect(types.filter((type) => type === 'status_changed')).toHaveLength(1);
+      expect(types.filter((type) => type === 'webhook_duplicate_ignored')).toHaveLength(2);
+      const { rows } = await pool.query('SELECT count(*)::int AS count FROM webhook_events');
+      expect(rows[0].count).toBe(1);
+    });
+
+    it('a duplicate of payment.failed after payment.succeeded changes nothing either', async () => {
+      await sendPaymentWebhook('payment.succeeded', {}, 'evt_same');
+      await sendPaymentWebhook('payment.failed', { failureReason: 'card_declined' }, 'evt_same');
+
+      expect(await tipRow()).toEqual({ status: 'succeeded', failure_reason: null });
+    });
+  });
 });
