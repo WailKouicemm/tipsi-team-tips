@@ -129,17 +129,6 @@ h2 {
   width: auto;
 }
 
-label.checkbox {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 16px;
-}
-
-label.checkbox input {
-  width: auto;
-}
-
 td.amount {
   text-align: right;
 }
@@ -156,5 +145,115 @@ td.amount {
 @media (max-width: 640px) {
   .columns {
     flex-direction: column;
+  }
+}
+
+tr.clickable {
+  cursor: pointer;
+}
+
+tr.clickable:hover {
+  background: #f9fafb;
+}
+
+.history ol {
+  padding-left: 20px;
+}
+
+.totals {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 16px;
+}
+
+.totals .card {
+  margin-bottom: 16px;
+}
+
+.total-main {
+  background: #eff6ff;
+}
+
+.big {
+  font-size: 32px;
+  font-weight: 700;
+  color: #1d4ed8;
+}
+
+.day-nav {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0 16px;
+}
+
+.day-nav input {
+  width: auto;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  border-radius: 999px;
+  padding: 8px 16px;
+}
+
+.chip.selected {
+  border-color: #15803d;
+  background: #dcfce7;
+  color: #15803d;
+  font-weight: 600;
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.badge-succeeded {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.badge-pending {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.badge-failed {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.empty {
+  padding: 16px;
+  text-align: center;
+  color: #6b7280;
+  background: #f9fafb;
+  border-radius: 8px;
+}
+
+details summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+details[open] summary {
+  margin-bottom: 12px;
+}
+
+@media (max-width: 640px) {
+  .totals {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .total-main {
+    grid-column: 1 / -1;
   }
 }

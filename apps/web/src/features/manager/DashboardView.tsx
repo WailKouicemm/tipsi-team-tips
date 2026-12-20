@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError, apiFetch } from '../../shared/api';
-import { errorLabel, formatDate } from '../../shared/labels';
+import { errorLabel } from '../../shared/labels';
 import type { Dashboard, Session } from '../../shared/types';
+import { shiftDay } from './days';
 import { Presence } from './Presence';
 import { Shares } from './Shares';
+import { Team } from './Team';
+import { TipList } from './TipList';
 import { Totals } from './Totals';
+
+const REFRESH_EVERY_MS = 15_000;
 
 type Props = { session: Session; onLogout: () => void };
 
@@ -34,17 +39,15 @@ export function DashboardView({ session, onLogout }: Props) {
 
   useEffect(() => {
     load();
+    // in case a tip is still pending: the totals follow without clicking
+    const timer = setInterval(load, REFRESH_EVERY_MS);
+    return () => clearInterval(timer);
   }, [load]);
 
-  async function savePresence(memberIds: string[]) {
-    if (!dashboard) return;
+  async function saveThenReload(path: string, method: 'POST' | 'PUT' | 'PATCH', body: unknown) {
     setIsSaving(true);
     try {
-      await apiFetch(`/manager/shifts/${dashboard.date}`, {
-        method: 'PUT',
-        body: { memberIds },
-        token: session.token,
-      });
+      await apiFetch(path, { method, body, token: session.token });
       await load();
     } catch (err) {
       handleError(err);
@@ -57,24 +60,43 @@ export function DashboardView({ session, onLogout }: Props) {
 
   return (
     <>
-      <div className="toolbar">
+      <header className="toolbar">
         <h1>{dashboard.restaurant.name}</h1>
+        <button onClick={onLogout}>Se déconnecter</button>
+      </header>
+      <nav className="day-nav">
+        <button aria-label="Jour précédent" onClick={() => setDate(shiftDay(dashboard.date, -1))}>
+          ←
+        </button>
         <input
           type="date"
           aria-label="Jour"
           value={dashboard.date}
           onChange={(e) => setDate(e.target.value)}
         />
-        <button onClick={load}>Actualiser</button>
-        <button onClick={onLogout}>Se déconnecter</button>
-      </div>
-      <p className="muted">Journée du {formatDate(dashboard.date)}</p>
+        <button aria-label="Jour suivant" onClick={() => setDate(shiftDay(dashboard.date, 1))}>
+          →
+        </button>
+        <button onClick={() => setDate('')}>Aujourd’hui</button>
+      </nav>
       {error && <p className="error">{error}</p>}
       <Totals totals={dashboard.totals} />
       <div className="columns">
-        <Presence members={dashboard.members} isSaving={isSaving} onChange={savePresence} />
+        <Presence
+          members={dashboard.members}
+          isSaving={isSaving}
+          onChange={(memberIds) => saveThenReload(`/manager/shifts/${dashboard.date}`, 'PUT', { memberIds })}
+        />
         <Shares shares={dashboard.shares} unallocatedCents={dashboard.unallocatedCents} />
       </div>
+      <TipList tips={dashboard.tips} timeZone={dashboard.restaurant.timezone} token={session.token} />
+      <Team
+        members={dashboard.members}
+        onAdd={(displayName) => saveThenReload('/manager/members', 'POST', { displayName })}
+        onSetActive={(memberId, active) =>
+          saveThenReload(`/manager/members/${memberId}`, 'PATCH', { active })
+        }
+      />
     </>
   );
 }

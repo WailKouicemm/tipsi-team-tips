@@ -32,10 +32,6 @@ export function formatTime(isoDate: string, timeZone: string): string {
   return new Intl.DateTimeFormat('fr-FR', { timeStyle: 'short', timeZone }).format(new Date(isoDate));
 }
 
-export function formatDate(isoDay: string): string {
-  return isoDay.split('-').reverse().join('/');
-}
-
 function stepLabel(event: TipEvent): string | null {
   switch (event.type) {
     case 'created':

@@ -13,12 +13,13 @@ export function ManagerPage() {
   }
 
   return (
-    <main className="page page-wide">
+    <main className={session ? 'page page-wide' : 'page'}>
       {session ? (
         <DashboardView session={session} onLogout={() => changeSession(null)} />
       ) : (
         <>
           <h1>Espace gérant</h1>
+          <p className="muted">Suivez les pourboires du jour et leur répartition.</p>
           <LoginForm onLogin={changeSession} />
         </>
       )}

@@ -4,27 +4,30 @@ type Props = { members: DashboardMember[]; isSaving: boolean; onChange: (present
 
 export function Presence({ members, isSaving, onChange }: Props) {
   const presentIds = members.filter((member) => member.present).map((member) => member.id);
+  const selectable = members.filter((member) => member.active || member.present);
 
-  function toggle(memberId: string, present: boolean) {
-    onChange(present ? [...presentIds, memberId] : presentIds.filter((id) => id !== memberId));
+  function toggle(member: DashboardMember) {
+    onChange(member.present ? presentIds.filter((id) => id !== member.id) : [...presentIds, member.id]);
   }
 
   return (
     <section className="card">
-      <h2>Équipe présente</h2>
-      {members
-        .filter((member) => member.active || member.present)
-        .map((member) => (
-          <label key={member.id} className="checkbox">
-            <input
-              type="checkbox"
-              checked={member.present}
-              disabled={isSaving}
-              onChange={(e) => toggle(member.id, e.target.checked)}
-            />
+      <h2>Qui travaille ce jour-là ?</h2>
+      <p className="muted">{presentIds.length} présent(s) · touchez un prénom pour le cocher</p>
+      <div className="chips">
+        {selectable.map((member) => (
+          <button
+            key={member.id}
+            className={member.present ? 'chip selected' : 'chip'}
+            disabled={isSaving}
+            aria-pressed={member.present}
+            onClick={() => toggle(member)}
+          >
+            {member.present ? '✓ ' : ''}
             {member.displayName}
-          </label>
+          </button>
         ))}
+      </div>
     </section>
   );
 }
