@@ -12,6 +12,8 @@ export class AppError extends Error {
 
 export const validationError = (message = 'Invalid request.', details?: unknown) =>
   new AppError('VALIDATION_ERROR', 400, message, details);
+export const idempotencyKeyRequired = () =>
+  new AppError('IDEMPOTENCY_KEY_REQUIRED', 400, 'The Idempotency-Key header is required.');
 export const notFound = (message = 'Resource not found.') => new AppError('NOT_FOUND', 404, message);
 export const serviceUnavailable = () =>
   new AppError('SERVICE_UNAVAILABLE', 503, 'Service temporarily unavailable.');

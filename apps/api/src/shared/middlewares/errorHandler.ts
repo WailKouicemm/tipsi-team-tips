@@ -1,4 +1,5 @@
 import type { ErrorRequestHandler } from 'express';
+import { z, ZodError } from 'zod';
 import { AppError, internalError, validationError } from '../errors';
 import type { Logger } from '../logger';
 
@@ -11,6 +12,10 @@ function toAppError(err: unknown, log: Logger): AppError {
   if (err instanceof AppError) {
     log.info({ code: err.code }, err.message);
     return err;
+  }
+  if (err instanceof ZodError) {
+    log.info({ code: 'VALIDATION_ERROR' }, 'Invalid request');
+    return validationError('Invalid request.', z.flattenError(err).fieldErrors);
   }
   if (isUnreadableBody(err)) {
     log.info({ code: 'VALIDATION_ERROR' }, 'Unreadable request body');

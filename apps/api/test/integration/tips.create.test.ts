@@ -67,4 +67,50 @@ describe('POST /api/public/restaurants/:slug/tips', () => {
     );
     expect(rows[0].day).toBe('2026-12-21');
   });
+
+  describe('validation', () => {
+    const post = (headers: Record<string, string>, body: unknown, slug = 'le-bistrot') =>
+      request(buildApp({ pool }))
+        .post(`/api/public/restaurants/${slug}/tips`)
+        .set(headers)
+        .send(body as object);
+
+    it('without Idempotency-Key: 400 IDEMPOTENCY_KEY_REQUIRED', async () => {
+      const res = await post({}, { amountCents: 500 });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('IDEMPOTENCY_KEY_REQUIRED');
+    });
+
+    it.each(['short', 'has space inside', 'x'.repeat(129)])('a malformed key "%s": 400', async (key) => {
+      const res = await post({ 'Idempotency-Key': key }, { amountCents: 500 });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('VALIDATION_ERROR');
+    });
+
+    it.each([99, 20001, 5.5, '500', undefined])(
+      'amount %s: 400 with the field in error',
+      async (amountCents) => {
+        const res = await post({ 'Idempotency-Key': 'key-00000002' }, { amountCents });
+
+        expect(res.status).toBe(400);
+        expect(res.body.error.code).toBe('VALIDATION_ERROR');
+        expect(res.body.error.details).toHaveProperty('amountCents');
+      },
+    );
+
+    it('an unknown restaurant: 404', async () => {
+      const res = await post({ 'Idempotency-Key': 'key-00000003' }, { amountCents: 500 }, 'unknown');
+
+      expect(res.status).toBe(404);
+    });
+
+    it('a refused request creates nothing', async () => {
+      await post({ 'Idempotency-Key': 'key-00000004' }, { amountCents: 99 });
+
+      const { rows } = await pool.query('SELECT count(*)::int AS count FROM tips');
+      expect(rows[0].count).toBe(0);
+    });
+  });
 });
