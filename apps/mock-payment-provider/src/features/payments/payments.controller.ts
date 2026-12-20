@@ -35,7 +35,14 @@ export function createPayment(deps: Deps, req: Request, res: Response): void {
     return;
   }
 
-  const { amountCents, currency, reference, simulate } = parsed.data;
+  const { amountCents, currency, reference, paymentMethod } = parsed.data;
+  let simulate = parsed.data.simulate;
+  // in case of a card token: the test card decides the result, like a real card
+  if (paymentMethod) {
+    const card = deps.cardTokens.find(paymentMethod);
+    if (!card) return sendError(res, 400, 'INVALID_PAYMENT_METHOD', 'Unknown card token.');
+    simulate = card.outcome;
+  }
   const payment: Payment = {
     id: newId('pay'),
     status: 'pending',

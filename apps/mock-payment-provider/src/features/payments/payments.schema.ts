@@ -5,4 +5,5 @@ export const createPaymentBody = z.object({
   currency: z.literal('EUR'),
   reference: z.string().min(1).max(200),
   simulate: z.enum(['succeed', 'fail', 'random']).optional(),
+  paymentMethod: z.string().startsWith('tok_').optional(),
 });

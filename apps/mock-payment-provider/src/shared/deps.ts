@@ -1,3 +1,4 @@
+import type { CardTokenStore } from '../features/cards/cards.store';
 import type { Store } from '../features/payments/payments.store';
 import type { Config } from './config';
 import type { Logger } from './logger';
@@ -11,4 +12,4 @@ export type AppDeps = {
   sendWebhook: (event: WebhookEvent) => Promise<boolean>;
 };
 
-export type Deps = AppDeps & { store: Store };
+export type Deps = AppDeps & { store: Store; cardTokens: CardTokenStore };
