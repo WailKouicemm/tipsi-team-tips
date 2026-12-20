@@ -15,6 +15,9 @@ export const validationError = (message = 'Invalid request.', details?: unknown)
 export const idempotencyKeyRequired = () =>
   new AppError('IDEMPOTENCY_KEY_REQUIRED', 400, 'The Idempotency-Key header is required.');
 export const invalidSignature = () => new AppError('INVALID_SIGNATURE', 400, 'Invalid signature.');
+export const unauthorized = () => new AppError('UNAUTHORIZED', 401, 'Authentication required.');
+export const invalidCredentials = () =>
+  new AppError('INVALID_CREDENTIALS', 401, 'Invalid username or password.');
 export const notFound = (message = 'Resource not found.') => new AppError('NOT_FOUND', 404, message);
 export const rateLimited = () =>
   new AppError('RATE_LIMITED', 429, 'Too many attempts, try again in a minute.');
