@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { loadConfig } from '../../src/shared/config';
 
-const REAL_SECRETS = {
-  PAYMENT_PROVIDER_WEBHOOK_SECRET: 'whsec_prod_123',
-  SESSION_SECRET: 'a-long-random-production-session-secret',
+const CUSTOM_SECRETS = {
+  PAYMENT_PROVIDER_WEBHOOK_SECRET: 'test-webhook-secret-not-the-default',
+  SESSION_SECRET: 'test-session-secret-of-at-least-32-chars',
 };
 
 describe('loadConfig', () => {
@@ -35,33 +35,33 @@ describe('loadConfig', () => {
   });
 
   it('demo mode is off by default', () => {
-    expect(loadConfig(REAL_SECRETS).DEMO_MODE).toBe(false);
+    expect(loadConfig(CUSTOM_SECRETS).DEMO_MODE).toBe(false);
   });
 
   it('reads DEMO_MODE "false" as false and "true" as true', () => {
-    expect(loadConfig({ ...REAL_SECRETS, DEMO_MODE: 'false' }).DEMO_MODE).toBe(false);
+    expect(loadConfig({ ...CUSTOM_SECRETS, DEMO_MODE: 'false' }).DEMO_MODE).toBe(false);
     expect(loadConfig({ DEMO_MODE: 'true' }).DEMO_MODE).toBe(true);
   });
 
   it('refuses a DEMO_MODE that is neither "true" nor "false"', () => {
-    expect(() => loadConfig({ ...REAL_SECRETS, DEMO_MODE: 'yes' })).toThrow(/DEMO_MODE/);
+    expect(() => loadConfig({ ...CUSTOM_SECRETS, DEMO_MODE: 'yes' })).toThrow(/DEMO_MODE/);
   });
 
   it('outside demo mode, refuses the development secrets', () => {
-    expect(() => loadConfig({ SESSION_SECRET: REAL_SECRETS.SESSION_SECRET })).toThrow(
+    expect(() => loadConfig({ SESSION_SECRET: CUSTOM_SECRETS.SESSION_SECRET })).toThrow(
       /PAYMENT_PROVIDER_WEBHOOK_SECRET must be changed/,
     );
-    expect(() => loadConfig({ PAYMENT_PROVIDER_WEBHOOK_SECRET: 'whsec_prod_123' })).toThrow(
-      /SESSION_SECRET must be changed/,
-    );
+    expect(() =>
+      loadConfig({ PAYMENT_PROVIDER_WEBHOOK_SECRET: 'test-webhook-secret-not-the-default' }),
+    ).toThrow(/SESSION_SECRET must be changed/);
   });
 
-  it('outside demo mode, accepts real secrets', () => {
-    expect(() => loadConfig(REAL_SECRETS)).not.toThrow();
+  it('outside demo mode, accepts secrets that are not the development defaults', () => {
+    expect(() => loadConfig(CUSTOM_SECRETS)).not.toThrow();
   });
 
   it('outside demo mode, refuses a session secret shorter than 32 characters: it signs the manager sessions', () => {
-    expect(() => loadConfig({ ...REAL_SECRETS, SESSION_SECRET: 'short-secret-123' })).toThrow(
+    expect(() => loadConfig({ ...CUSTOM_SECRETS, SESSION_SECRET: 'short-secret-123' })).toThrow(
       /SESSION_SECRET must be at least 32 characters/,
     );
   });
