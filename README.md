@@ -107,14 +107,6 @@ restaurant.
 - **288 tests** : unitaires, intégration sur un vrai PostgreSQL, bout en bout.
 - La **CI** vérifie types, lint et formatage, lance les tests, puis fait passer un vrai pourboire sur toute la stack.
 
-### Volontairement écarté
-
-- **Un vrai prestataire, 3-D Secure, remboursements** : le faux prestataire reproduit déjà les mécanismes clés.
-- **Plusieurs restaurants dans l'interface, plusieurs gérants** : la base est déjà prête.
-- **La clôture automatique et les versements aux serveurs** : le bouton suffit à montrer la règle.
-- **Le temps réel (WebSocket)** : le polling suffit pour un résultat qui arrive en quelques secondes.
-- **Le design travaillé et la mise en ligne** : priorité à la solidité.
-
 ## Ce que je ferais avec deux jours de plus
 
 **s'adapter à chaque restaurant**
