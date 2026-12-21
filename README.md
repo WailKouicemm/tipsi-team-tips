@@ -21,10 +21,7 @@ démo, deux liens les remplissent
 - Logs : `docker compose logs -f api payment-provider` · remise à zéro : `docker compose down -v`
 - Tests (Node 22+ et Docker) : `npm install` puis `npm test` · parcours complet automatique : `scripts/smoke.sh`
 
-Démo en 3 minutes : payer 5 € avec la carte acceptée (« en cours » puis « Merci ! »), puis avec la carte refusée ;
-dans l'espace gérant, cocher les présents (les parts se recalculent) et ouvrir l'historique d'un pourboire ; lancer un
-paiement puis `docker compose stop api` et `docker compose start api` : le prestataire réessaie le webhook, et le
-pourboire n'est confirmé qu'une fois.
+
 
 ## Comment ça marche
 
