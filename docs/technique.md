@@ -252,7 +252,7 @@ stateDiagram-v2
 | Timeout ou 5xx : le pourboire reste `pending` | Le prestataire a peut-être débité : on n'annonce pas un refus faux. Connexion refusée ou 4xx : `failed`, rien n'a été débité. |
 | Webhook signé HMAC-SHA256 avec horodatage, tolérance 5 min | Refuse les faux webhooks et les rejeux ; comparaison en temps constant. |
 | Dédoublonnage par `event_id` | Les webhooks sont livrés « au moins une fois » : un doublon répond 200 sans rien changer. |
-| `SELECT … FOR UPDATE` puis `UPDATE … WHERE status = 'pending'` | Webhook et réconciliation simultanés : un seul gagne, un statut final ne change plus. |
+| `SELECT … FOR UPDATE` puis `UPDATE … WHERE status = 'pending'` | Webhook et réconciliation simultanés : un seul gagne, un statut final ne change plus(race condition.). |
 | Statut et événement dans la même transaction | Chaque changement de statut a sa trace dans l'historique, sans exception. |
 | Réconciliation toutes les 30 s des `pending` de plus de 2 min | Rattrape un webhook perdu, une panne du prestataire ou un plantage de l'API. |
 
