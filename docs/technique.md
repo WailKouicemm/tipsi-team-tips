@@ -292,12 +292,3 @@ stateDiagram-v2
 La CI lance la qualité du code (types, lint, formatage), les tests unitaires et d'intégration en parallèle, puis le
 test de bout en bout s'ils sont verts.
 
-## 9. Limites connues
-
-- Pas de ledger en partie double ni de clôture automatique ; pas d'ajustement pour un pourboire confirmé après la clôture.
-- Le faux prestataire garde ses paiements en mémoire ; ses tokens ne sont pas à usage unique.
-- Un seul gérant, session en `sessionStorage` sans révocation avant expiration.
-- Devise et limites de montant fixées par des `CHECK` ; l'appartenance d'un membre au restaurant est vérifiée par l'API,
-  pas par une clé étrangère composée.
-- Limite de débit en mémoire, par instance ; pas de HTTPS en local.
-- `npm audit` signale une alerte sur `effect`, dépendance interne de la CLI Prisma.
