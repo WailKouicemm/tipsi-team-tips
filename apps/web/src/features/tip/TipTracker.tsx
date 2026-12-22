@@ -1,35 +1,56 @@
 import { useEffect, useState } from 'react';
-import { apiFetch } from '../../shared/api';
+import { apiFetch, ApiError } from '../../shared/api';
 import { failureLabel } from '../../shared/labels';
 import { formatCents } from '../../shared/money';
 import type { TipPublic } from '../../shared/types';
-
-const POLL_EVERY_MS = 1_000;
-const STOP_AFTER_MS = 60_000;
+import { isTrackingSlow, nextPollDelayMs } from './tipPolling';
 
 type Props = { tipId: string; onRestart: () => void };
 
 export function TipTracker({ tipId, onRestart }: Props) {
   const [tip, setTip] = useState<TipPublic | null>(null);
   const [isSlow, setIsSlow] = useState(false);
+  const [isNotFound, setIsNotFound] = useState(false);
 
   useEffect(() => {
     const startedAt = Date.now();
-    const timer = setInterval(async () => {
-      if (Date.now() - startedAt > STOP_AFTER_MS) {
-        setIsSlow(true);
-        return clearInterval(timer);
-      }
+    let isActive = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    async function checkStatus() {
       try {
         const latest = await apiFetch<TipPublic>(`/public/tips/${encodeURIComponent(tipId)}`);
+        if (!isActive) return;
         setTip(latest);
-        if (latest.status !== 'pending') clearInterval(timer);
-      } catch {
-        // in case of a network drop: we simply try again at the next tick
+        if (latest.status !== 'pending') return;
+      } catch (err) {
+        if (!isActive) return;
+        if (err instanceof ApiError && err.status === 404) return setIsNotFound(true);
+        // in case of a network drop: we simply check again later
       }
-    }, POLL_EVERY_MS);
-    return () => clearInterval(timer);
+      const elapsedMs = Date.now() - startedAt;
+      setIsSlow(isTrackingSlow(elapsedMs));
+      timer = setTimeout(checkStatus, nextPollDelayMs(elapsedMs));
+    }
+
+    void checkStatus();
+    return () => {
+      isActive = false;
+      clearTimeout(timer);
+    };
   }, [tipId]);
+
+  if (isNotFound) {
+    return (
+      <section className="card center">
+        <h2>Pourboire introuvable</h2>
+        <p className="muted">Ce lien ne correspond à aucun pourboire.</p>
+        <button className="primary" onClick={onRestart}>
+          Laisser un pourboire
+        </button>
+      </section>
+    );
+  }
 
   if (tip?.status === 'succeeded') {
     return (
@@ -58,7 +79,7 @@ export function TipTracker({ tipId, onRestart }: Props) {
       <h2>Paiement en cours…</h2>
       <p className="muted">
         {isSlow
-          ? 'La confirmation prend plus de temps que prévu. Vous pouvez fermer la page.'
+          ? 'La confirmation prend plus de temps que prévu. Vous pouvez fermer la page et revenir plus tard avec le même lien.'
           : 'Quelques secondes.'}
       </p>
     </section>
